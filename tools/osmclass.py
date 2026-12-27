@@ -18,7 +18,9 @@ def build(src,out,pref,assign,J):
         else: continue
         items.append((o['lon'],o['lat'],k,car[0] if len(car)==1 else 9,o['t']+str(o['id']),t.get('operator','')[:60],'・'.join(dict.fromkeys(gen)),re.sub(r'\s*m$','',t.get('height',''))[:8]))
     p=assign([i[0] for i in items],[i[1] for i in items],strict=True)
-    items=[i for i,q in zip(items,p) if q]
+    # small Japanese islands missing from the Natural Earth outlines
+    def isle(a,b): return ((a>129.8 and b>33 and not(b>38 and a<138) and not b>45.6 and not(a>145.4 and b>43.3) and not(a>131 and b>42.2 and a<139.3)) or (b<30 and a>123.2)) and not (130.7<a<131 and 37.4<b<37.6)
+    items=[i for i,q in zip(items,p) if q or isle(i[0],i[1])]
     # a node and a way for the same structure
     items.sort(key=lambda i:(i[2],i[4])); keep=[]; g=set()
     for i in items:
