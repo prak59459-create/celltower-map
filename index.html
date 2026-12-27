@@ -140,6 +140,13 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 </div></dialog>
 <noscript><p style="position:absolute;z-index:9;background:#fff;color:#000;padding:16px">この地図の表示にはJavaScriptが必要です。</p></noscript>
 
+<script>
+addEventListener('error', function (e) {
+  if (window.__mapReady) return;
+  var m = String(e.message || '');
+  document.getElementById('count').textContent = /webgl/i.test(m) ? 'このブラウザでは地図を描けません(WebGLが使えません)。' : '地図を始められませんでした。' + (m ? '(' + m.slice(0, 160) + ')' : '');
+}, true);
+</script>
 <script type="module">
 import * as maplibregl from './vendor/maplibre-gl.mjs';
 
@@ -436,6 +443,7 @@ function fillStats(s) {
   s.official.bands.forEach((r) => fillRow(b, [r[0] + ' ' + r[1], fmt(r[2]), fmt(r[3]), Math.round(r[3] / r[2] * 1000) / 10 + '%']));
 }
 
+window.__mapReady = true;
 map.on('load', () => {
   addLayers();
   apply();
