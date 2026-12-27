@@ -1,8 +1,12 @@
 import json, os, sys, math, collections, hashlib
 import pandas as pd, numpy as np
 OUT=sys.argv[1]; os.makedirs(OUT,exist_ok=True)
-SRC='/home/user/data/crowd/opencellid_hf/opencellid_japan_all_2026-10-06.csv.gz'
-a=pd.read_csv(SRC)
+D='/home/user/data/crowd/'
+H='radio,mcc,net,area,cell,unit,lon,lat,range,samples,changeable,created,updated,averageSignal'.split(',')
+# monthly OpenCelliD exports (CC BY-SA 4.0). OpenCelliD drops records after about 18 months, so older exports still hold cells the newest one lost.
+SRC=[D+'opencellid_hf/opencellid_japan_all_2026-10-06.csv.gz']+[f'{D}ocid_1219/{c}.csv.gz' for c in (440,441)]+[f'{D}ts/{t}-{c}.csv.gz' for t in ('2026-10','2026-11','2026-12') for c in (440,441)]
+a=pd.concat([pd.read_csv(f,names=H,header=None) if '/ts/' in f else pd.read_csv(f)[H] for f in SRC],ignore_index=True)
+a=a.sort_values(['updated','samples'],ascending=False,kind='stable').drop_duplicates(['radio','mcc','net','area','cell']).reset_index(drop=True)
 CAR={10:0,50:1,51:1,52:1,53:1,54:1,20:2,21:2,0:2,5:2,11:3}   # 0 docomo 1 KDDI 2 SoftBank 3 Rakuten
 a['c']=np.where(a.mcc==440,a.net.map(CAR),np.where(a.net==0,2,np.nan))
 stats={'source_rows_japan':int(len(a)),'sat_rows_removed':int(((a.mcc==440)&a.net.isin([25,26,55])&(a.radio=='LTE')).sum()),'umts_rows_removed':int((a.radio=='UMTS').sum())}
@@ -45,6 +49,8 @@ big=n.cell>=2**28
 tier=np.full(len(n),2)
 tier[(n.ok&big&(n.net.isin([10,54]))).values]=0
 tier[(n.ok&big&(n.net==20)).values]=1
+# SoftBank cells below 2^28: 803 of 806 have the 5G layout (24-bit gNB + small 12-bit cell part, so the 4 bits in between are 0), which 4G numbers would show in about 1 of 16
+tier[(n.ok&~big&(n.net==20)&(n.cell>=2**20)&(n.cell%4096<256)).values]=1
 n['t']=tier
 n['p']=assign(n.lon.values,n.lat.values)
 n=n.sort_values(['t','c','cell'])
@@ -57,21 +63,28 @@ l=l[(l.cell>=256)&(l.cell<2**28)]; stats['lte_cells']=int(len(l))
 l['enb']=l.cell//256
 rows=[]
 for (c,e),g in l.groupby(['c','enb'],sort=True):
-    P=g[['lon','lat','samples','updated']].values
+    P=g[['lon','lat','samples','updated','cell']].values
     while len(P):
         mx,my=np.median(P[:,0]),np.median(P[:,1])
         d=np.hypot((P[:,0]-mx)*91,(P[:,1]-my)*111); k=d.argmin()
         d=np.hypot((P[:,0]-P[k,0])*91,(P[:,1]-P[k,1])*111); m=d<3
-        Q=P[m]; rows.append((np.median(Q[:,0]),np.median(Q[:,1]),c,e,len(Q),int(Q[:,3].max()//86400))); P=P[~m]
-L=pd.DataFrame(rows,columns='lon lat c e n u'.split()); L=L.sort_values(['c','e'])
+        Q=P[m]; rows.append((np.median(Q[:,0]),np.median(Q[:,1]),c,e,len(Q),int(Q[:,3].max()//86400),''.join(f'{int(v)%256:02x}' for v in sorted(set(Q[:,4]))))); P=P[~m]
+L=pd.DataFrame(rows,columns='lon lat c e n u h'.split()); L=L.sort_values(['c','e'])
 J=lambda o,f:open(os.path.join(OUT,f),'w',encoding='utf-8').write(json.dumps(o,ensure_ascii=False,separators=(',',':')))
-lic={'license':'CC BY-SA 4.0','attribution':'Cell tower data from OpenCellID (https://opencellid.org), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)','source_date':'2026-10-06'}
+lic={'license':'CC BY-SA 4.0','attribution':'Cell tower data from OpenCellID (https://opencellid.org), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)','source_date':'2026-10-03 to 2026-12-19'}
 J({**lic,'changes':'Japan 5G NR rows only; duplicates and non-terrestrial networks removed; tier t added (0/1 = estimated SA, 2 = SA not determinable)',**nr},'nr.json')
 os.makedirs(OUT+'/lte',exist_ok=True)
 L['k']=[f'{math.floor(x*2)}_{math.floor(y*2)}' for x,y in zip(L.lon,L.lat)]
 for k,g in L.groupby('k'):
     J({**lic,'changes':'Japan LTE rows grouped by eNodeB ID within about 3 km; duplicates and satellite networks removed','fields':['lon*1e5','lat*1e5','carrier','eNB ID','cells','last seen (days since 1970-01-01)'],'items':[[round(a*1e5),round(b*1e5),int(c),int(e),int(m),int(u)] for a,b,c,e,m,u in zip(g.lon,g.lat,g.c,g.e,g.n,g.u)]},f'lte/{k}.json')
 stats['lte_tiles']=sorted(L.k.unique())
+# search index by eNodeB ID: one small file per last two digits
+g=(L.lon.round(2).astype(str)+','+L.lat.round(2).astype(str)); u=L.assign(g=g).drop_duplicates('g')
+L['p']=g.map(dict(zip(u.g,assign(u.lon.values,u.lat.values)))).values
+stats['lte_prefectures']=[int((L.p==i).sum()) for i in range(1,48)]
+os.makedirs(OUT+'/enb',exist_ok=True)
+for k,q in L.groupby(L.e%100):
+    J({**lic,'changes':'Japan LTE rows grouped by eNodeB ID within about 3 km; duplicates and satellite networks removed','fields':['eNB ID','carrier','lon*1e5','lat*1e5','last seen (days since 1970-01-01)','prefecture','cell parts (2 hex digits each)'],'items':[[int(e),int(c),round(x*1e5),round(y*1e5),int(u),int(p),h] for e,c,x,y,u,p,h in zip(q.e,q.c,q.lon,q.lat,q.u,q.p,q.h)]},f'enb/{k}.json')
 # ---------- prefecture summary ----------
 P=[]
 for k,name,rs in pref:
