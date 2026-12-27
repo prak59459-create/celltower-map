@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<title>5G SA 基地局マップ</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 12 9 29h3l1.4-4h5.2l1.4 4h3zm0 5.5 1.7 5h-3.4z' fill='%232477d4'/%3E%3Ccircle cx='16' cy='9' r='3' fill='%232477d4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<style>
+:root{--bg:#ffffff;--fg:#17202a;--sub:#56616d;--line:#d9dfe5;--soft:#f1f4f7;--accent:#1d5fb0;--shadow:0 2px 14px rgba(20,30,40,.18)}
+@media (prefers-color-scheme:dark){:root{--bg:#1a2027;--fg:#edf1f5;--sub:#a5b0bb;--line:#36404a;--soft:#262e37;--accent:#8dbcf5;--shadow:0 2px 14px rgba(0,0,0,.5)}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--soft);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;-webkit-text-size-adjust:100%}
+#map{position:absolute;inset:0}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#panel{position:absolute;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-radius:14px;box-shadow:var(--shadow);z-index:3;max-height:62vh;overflow:auto}
+#head{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 14px;border:0;background:none;text-align:left}
+#head h1{font-size:16px;margin:0;line-height:1.3}
+#count{color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
+#head svg{margin-left:auto;flex:none;transition:transform .2s}
+#panel.closed #head svg{transform:rotate(180deg)}
+#body{padding:0 14px 12px}
+#panel.closed #body{display:none}
+fieldset{border:0;margin:0 0 10px;padding:0}
+legend{padding:0;font-size:13px;color:var(--sub);margin-bottom:4px}
+.row{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}
+.row input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--accent)}
+.row b{font-weight:600}
+.row small{color:var(--sub);margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mk{width:18px;height:18px;flex:none}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.chip{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;min-height:40px;border:1px solid var(--line);border-radius:10px;font-size:13px;cursor:pointer;white-space:nowrap}
+.chip input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.chip i{width:11px;height:11px;border-radius:50%;background:var(--c);flex:none}
+.chip:has(input:not(:checked)){color:var(--sub);background:var(--soft);text-decoration:line-through}
+.chip:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tools>*{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 10px;font-size:14px;width:100%}
+.tools select{grid-column:1/-1;font-size:16px}
+#msg{margin:8px 0 0;font-size:13px;color:var(--sub)}
+#msg:empty{display:none}
+dialog{border:0;border-radius:16px;padding:0;background:var(--bg);color:var(--fg);width:min(640px,calc(100vw - 24px));max-height:min(84vh,84dvh);box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(10,16,22,.5)}
+.dh{position:sticky;top:0;display:flex;align-items:center;background:var(--bg);padding:10px 8px 10px 18px;border-bottom:1px solid var(--line)}
+.dh h2{font-size:17px;margin:0}
+.dh button{margin-left:auto;min-width:64px;min-height:44px;border:0;background:none;color:var(--accent);font-weight:600}
+.db{padding:14px 18px 20px}
+.db h3{font-size:15px;margin:18px 0 4px}
+.db h3:first-child{margin-top:0}
+.db p,.db ul{margin:0 0 8px}
+.db ul{padding-left:1.2em}
+.db a{color:var(--accent);overflow-wrap:anywhere}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{color:var(--sub);font-weight:500;font-size:12px}
+.filebtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);cursor:pointer;position:relative}
+.filebtn input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.maplibregl-popup-content{background:var(--bg);color:var(--fg);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);font:14px/1.5 inherit;max-height:46vh;overflow:auto}
+.maplibregl-popup-anchor-top .maplibregl-popup-tip,.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,.maplibregl-popup-anchor-top-right .maplibregl-popup-tip{border-bottom-color:var(--bg)}
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip{border-top-color:var(--bg)}
+.maplibregl-popup-close-button{width:36px;height:36px;font-size:20px;color:var(--sub)}
+.it{padding:8px 0;border-top:1px solid var(--line)}
+.it:first-child{border:0;padding-top:0;padding-right:28px}
+.it strong{display:block}
+.it dl{display:grid;grid-template-columns:auto 1fr;gap:0 10px;margin:2px 0 0;font-size:13px}
+.it dt{color:var(--sub)}
+.it dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.maplibregl-ctrl-attrib{font-size:11px}
+.maplibregl-ctrl-attrib,.maplibregl-ctrl-attrib a{color:#333}
+@media (max-width:719px){.maplibregl-ctrl-top-left .maplibregl-ctrl-attrib{max-width:calc(100vw - 70px)}}
+@media (min-width:720px){#panel{right:auto;width:350px;bottom:auto;top:12px;left:12px;max-height:calc(100vh - 24px)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map" role="application" aria-label="基地局の地図"></div>
+<section id="panel" aria-label="表示の設定">
+<button id="head" type="button" aria-expanded="true" aria-controls="body"><span><h1>5G SA 基地局マップ</h1><span id="count" aria-live="polite">読み込み中</span></span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button>
+<div id="body">
+<fieldset id="layers"><legend>表示するもの(5Gは1点が1セル、4Gは1点が1局の推定)</legend>
+<label class="row"><input type="checkbox" data-l="sa0" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.5" fill="currentColor"/></svg><b>5G SA 推定(強)</b><small id="n0"></small></label>
+<label class="row"><input type="checkbox" data-l="sa1" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="currentColor" fill-opacity=".35" stroke="currentColor" stroke-width="1.5"/></svg><b>5G SA 推定(中)</b><small id="n1"></small></label>
+<label class="row"><input type="checkbox" data-l="nr2"><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/></svg><b>5G(SAか不明)</b><small id="n2"></small></label>
+<label class="row"><input type="checkbox" data-l="lte"><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="3" fill="currentColor"/></svg><b>4G(拡大すると表示)</b><small id="n3"></small></label>
+<label class="row"><input type="checkbox" data-l="osm"><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.5 15.5 15h-13z" fill="currentColor"/></svg><b>鉄塔・アンテナ(OSM)</b><small id="n4"></small></label>
+</fieldset>
+<fieldset id="cars"><legend>事業者</legend><div class="chips">
+<label class="chip" style="--c:#d62839"><input type="checkbox" value="0" checked><i></i>ドコモ</label>
+<label class="chip" style="--c:#ee8500"><input type="checkbox" value="1" checked><i></i>au</label>
+<label class="chip" style="--c:#2477d4"><input type="checkbox" value="2" checked><i></i>SB</label>
+<label class="chip" style="--c:#a23fd1"><input type="checkbox" value="3" checked><i></i>楽天</label>
+</div></fieldset>
+<div class="tools">
+<select id="pref" aria-label="都道府県へ移動"><option value="">都道府県へ移動</option></select>
+<button type="button" id="bOff">公式のSA局数</button>
+<button type="button" id="bAbout">データについて</button>
+</div>
+<p id="msg" role="status"></p>
+</div>
+</section>
+
+<dialog id="dOff" aria-labelledby="tOff"><div class="dh"><h2 id="tOff">公式のSA局数(2026年3月末)</h2><button type="button" data-close>閉じる</button></div><div class="db">
+<p>総務省が事業者から集めた、SAに対応した5G基地局の数です。場所は公表されていません。地図の点と比べると、点がどれだけ足りないかの目安になります。</p>
+<div class="tw"><table id="tb1"><thead><tr><th>事業者</th><th>5G全体</th><th>うちSA対応</th><th>SA人口カバー率</th></tr></thead><tbody></tbody></table></div>
+<h3>周波数ごとのSA対応局数</h3>
+<div class="tw"><table id="tb2"><thead><tr><th>事業者・周波数</th><th>5G全体</th><th>うちSA対応</th><th>割合</th></tr></thead><tbody></tbody></table></div>
+<p style="margin-top:10px">出典：総務省ホームページ「令和8年度 電波の利用状況調査」(<a href="https://www.soumu.go.jp/main_content/001098796.pdf" target="_blank" rel="noopener">概要PDF</a>)を加工して作成。屋内の小型局とフェムトセルは含まれません。</p>
+</div></dialog>
+
+<dialog id="dAbout" aria-labelledby="tAbout"><div class="dh"><h2 id="tAbout">データについて</h2><button type="button" data-close>閉じる</button></div><div class="db">
+<h3>点の意味</h3>
+<p>5Gと4Gの点は、スマホの観測記録から計算された推定位置です。測量された鉄塔の場所ではなく、数百mから数kmずれることがあります。5Gは1点が1セルで、1つの基地局に複数のセルがあります。</p>
+<p>点がない場所は、電波がないのではなく、記録した人がいないだけのことが多いです。福岡、広島、愛知は多く、青森、高知、宮崎は5G SAの記録が0件です。</p>
+<h3>SAの見分け方</h3>
+<ul>
+<li><b>推定(強):</b> ドコモとauのうち、5Gのセル番号に加えて、4Gでは使えない長さの5G用エリア番号(TAC)が記録されたセル。</li>
+<li><b>推定(中):</b> ソフトバンクのうち、4Gでは使えない長さの5Gセル番号が記録されたセル。エリア番号は4Gと同じ体系なので、根拠は1つ少なくなります。</li>
+<li><b>SAか不明:</b> 5Gの記録はあるものの、番号からは判断できないセル。楽天モバイルは、2026年3月末のSA対応局が0なのでここに入れています。</li>
+</ul>
+<p>NSAの5Gは4Gにつながったまま使うため、5G側のセル番号とエリア番号は普通は端末に記録されません。それを根拠にした推定で、事業者が確認したものではありません。周波数(n77、n78、n79、n28など)は元データにないので表示していません。</p>
+<h3>自分のファイルを重ねる</h3>
+<p>OpenCelliDのCSV(.csv、.csv.gz)か、緯度と経度の列があるCSVを重ねられます。ファイルはこの端末の中だけで読み、どこにも送りません。</p>
+<p><label class="filebtn">CSVを選ぶ<input type="file" id="file" accept=".csv,.gz,.txt,text/csv,application/gzip"></label></p>
+<p id="fmsg" role="status"></p>
+<h3>出典とライセンス</h3>
+<ul>
+<li>5G・4Gセル: Cell tower data from <a href="https://opencellid.org" target="_blank" rel="noopener">OpenCellID</a>, licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. 2026年10月6日版の再配布データ(<a href="https://huggingface.co/datasets/yuiseki/opencellid" target="_blank" rel="noopener">yuiseki/opencellid</a>)から日本の分を抜き出し、重複、3G、衛星通信を除いて分類しました。加工後のデータも同じライセンスです。</li>
+<li>鉄塔・アンテナ: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>、ODbL 1.0。2026年12月21日版から抽出。加工後のデータも同じライセンスです。</li>
+<li>背景地図: <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>(淡色地図)に点を重ねて表示。Shoreline data is derived from: United States. National Imagery and Mapping Agency. "Vector Map Level 0 (VMAP0)." Bethesda, MD: Denver, CO: The Agency; USGS Information Services, 1997.</li>
+<li>都道府県の範囲: Natural Earth(パブリックドメイン)</li>
+<li>地図の表示: MapLibre GL JS(BSD-3-Clause)</li>
+</ul>
+</div></dialog>
+<noscript><p style="position:absolute;z-index:9;background:#fff;color:#000;padding:16px">この地図の表示にはJavaScriptが必要です。</p></noscript>
+
+<script type="module">
+import * as maplibregl from './vendor/maplibre-gl.mjs';
+
+const CAR = ['NTTドコモ', 'au(KDDI)', 'ソフトバンク', '楽天モバイル'];
+const COL = ['#d62839', '#ee8500', '#2477d4', '#a23fd1'];
+const TIER = ['5G SA 推定(強)', '5G SA 推定(中)', '5G(SAか不明)'];
+const EMPTY = { type: 'FeatureCollection', features: [] };
+const LTE_ZOOM = 9;
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Number(n).toLocaleString('ja-JP');
+const dark = matchMedia('(prefers-color-scheme: dark)');
+const state = { nr: null, stats: null, osm: null, lteTiles: new Map(), lteBusy: 0, userCount: 0 };
+
+const map = new maplibregl.Map({
+  container: 'map', center: [137.5, 36.5], zoom: 4.6, minZoom: 4, maxZoom: 18, hash: true,
+  maxBounds: [[112, 17], [164, 50]], dragRotate: false, pitchWithRotate: false, attributionControl: false,
+  style: {
+    version: 8,
+    sources: { gsi: { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'], tileSize: 256, minzoom: 5, maxzoom: 18,
+      attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a> | <a href="https://opencellid.org" target="_blank" rel="noopener">OpenCellID</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>) | © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>' } },
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': dark.matches ? '#14181d' : '#e9edf0' } },
+      { id: 'gsi', type: 'raster', source: 'gsi', paint: basePaint() }
+    ]
+  }
+});
+map.touchZoomRotate.disableRotation();
+map.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-left');
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false }), 'top-right');
+map.addControl(new maplibregl.ScaleControl(), 'top-right');
+
+function basePaint() {
+  return dark.matches
+    ? { 'raster-brightness-min': 0.92, 'raster-brightness-max': 0.08, 'raster-saturation': -0.6 }
+    : { 'raster-brightness-min': 0, 'raster-brightness-max': 1, 'raster-saturation': -0.2 };
+}
+dark.addEventListener('change', () => {
+  const p = basePaint();
+  Object.keys(p).forEach((k) => map.setPaintProperty('gsi', k, p[k]));
+  map.setPaintProperty('bg', 'background-color', dark.matches ? '#14181d' : '#e9edf0');
+});
+
+const colorExpr = ['match', ['get', 'c'], 0, COL[0], 1, COL[1], 2, COL[2], 3, COL[3], '#4b5563'];
+const checked = (l) => document.querySelector('[data-l="' + l + '"]').checked;
+const carriers = () => Array.from(document.querySelectorAll('#cars input:checked')).map((e) => Number(e.value));
+
+function getJSON(url) {
+  return fetch(url).then((r) => {
+    if (!r.ok) throw new Error(url + ' ' + r.status);
+    return r.json();
+  });
+}
+function point(lon, lat, props) {
+  return { type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: props };
+}
+function dayText(d) {
+  const t = new Date(d * 864e5);
+  return t.getUTCFullYear() + '年' + (t.getUTCMonth() + 1) + '月' + t.getUTCDate() + '日';
+}
+function say(text) { $('msg').textContent = text; }
+
+function triangle(color) {
+  const s = 36, c = document.createElement('canvas');
+  c.width = c.height = s;
+  const g = c.getContext('2d');
+  g.beginPath(); g.moveTo(18, 4); g.lineTo(33, 31); g.lineTo(3, 31); g.closePath();
+  g.fillStyle = color; g.fill();
+  g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.stroke();
+  return g.getImageData(0, 0, s, s);
+}
+
+function addLayers() {
+  const radius = ['interpolate', ['linear'], ['zoom'], 4, 1.8, 8, 3.2, 12, 6, 16, 9];
+  ['osm', 'lte', 'nr', 'user'].forEach((s) => map.addSource(s, { type: 'geojson', data: EMPTY, tolerance: 0 }));
+  map.addImage('tri-m', triangle('#0f766e'), { pixelRatio: 2 });
+  map.addImage('tri-o', triangle('#64748b'), { pixelRatio: 2 });
+  map.addLayer({ id: 'lte', type: 'circle', source: 'lte', minzoom: LTE_ZOOM, paint: { 'circle-color': colorExpr, 'circle-opacity': 0.75, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 1.5, 13, 3.5, 16, 5] } });
+  map.addLayer({ id: 'osm', type: 'symbol', source: 'osm', layout: { 'icon-image': ['match', ['get', 'k'], 0, 'tri-m', 'tri-o'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 4, 0.3, 8, 0.5, 12, 0.9, 16, 1.2], 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+  map.addLayer({ id: 'nr2', type: 'circle', source: 'nr', filter: ['==', ['get', 't'], 2], paint: { 'circle-color': '#fff', 'circle-opacity': 0.25, 'circle-stroke-color': colorExpr, 'circle-stroke-width': 2, 'circle-radius': radius } });
+  map.addLayer({ id: 'sa1', type: 'circle', source: 'nr', filter: ['==', ['get', 't'], 1], paint: { 'circle-color': colorExpr, 'circle-opacity': 0.4, 'circle-stroke-color': colorExpr, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 4, 0.3, 10, 1.4], 'circle-radius': radius } });
+  map.addLayer({ id: 'sa0', type: 'circle', source: 'nr', filter: ['==', ['get', 't'], 0], paint: { 'circle-color': colorExpr, 'circle-opacity': 0.95, 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 4, 0, 9, 1.2], 'circle-radius': radius } });
+  map.addLayer({ id: 'user', type: 'circle', source: 'user', paint: { 'circle-color': colorExpr, 'circle-radius': radius, 'circle-stroke-color': '#111', 'circle-stroke-width': 1.5 } });
+}
+
+function apply() {
+  const cs = carriers();
+  const inC = ['in', ['get', 'c'], ['literal', cs]];
+  [['sa0', 0], ['sa1', 1], ['nr2', 2]].forEach((x) => {
+    map.setLayoutProperty(x[0], 'visibility', checked(x[0]) ? 'visible' : 'none');
+    map.setFilter(x[0], ['all', ['==', ['get', 't'], x[1]], inC]);
+  });
+  map.setLayoutProperty('lte', 'visibility', checked('lte') ? 'visible' : 'none');
+  map.setFilter('lte', inC);
+  map.setLayoutProperty('osm', 'visibility', checked('osm') ? 'visible' : 'none');
+  map.setFilter('osm', ['any', inC, ['==', ['get', 'c'], 9]]);
+  refresh();
+}
+
+function count() {
+  if (!state.nr) return;
+  const b = map.getBounds(), w = b.getWest() * 1e5, e = b.getEast() * 1e5, s = b.getSouth() * 1e5, n = b.getNorth() * 1e5;
+  const d = state.nr, on = [checked('sa0'), checked('sa1'), checked('nr2')], cs = new Set(carriers());
+  let sa = 0, other = 0;
+  for (let i = 0; i < d.count; i++) {
+    if (!on[d.t[i]] || !cs.has(d.c[i]) || d.lon[i] < w || d.lon[i] > e || d.lat[i] < s || d.lat[i] > n) continue;
+    if (d.t[i] < 2) sa++; else other++;
+  }
+  $('count').textContent = 'この範囲: SA推定 ' + fmt(sa) + 'セル' + (on[2] ? '、SA不明 ' + fmt(other) : '');
+}
+
+function loadOsm() {
+  if (state.osm || !checked('osm')) return;
+  state.osm = getJSON('data/osm.json').then((d) => {
+    const f = d.items.map((x) => point(x[0] / 1e5, x[1] / 1e5, { k: x[2], c: x[3], id: x[4], o: x[5] || '', g: x[6] || '', h: x[7] || '' }));
+    map.getSource('osm').setData({ type: 'FeatureCollection', features: f });
+  }).catch(() => { state.osm = null; say('鉄塔データを読み込めませんでした。もう一度オンにしてください。'); });
+}
+
+function loadLte() {
+  if (!checked('lte') || !state.stats) return;
+  if (map.getZoom() < LTE_ZOOM) { say('4Gは地図を拡大すると表示されます。'); return; }
+  say('');
+  const b = map.getBounds(), want = [];
+  for (let x = Math.floor(b.getWest() * 2); x <= Math.floor(b.getEast() * 2); x++) {
+    for (let y = Math.floor(b.getSouth() * 2); y <= Math.floor(b.getNorth() * 2); y++) {
+      const k = x + '_' + y;
+      if (state.stats.lte_tiles.includes(k)) want.push(k);
+    }
+  }
+  const missing = want.filter((k) => !state.lteTiles.has(k));
+  const draw = () => {
+    const f = [];
+    // keep memory small on phones: only the tiles around the current view stay loaded
+    Array.from(state.lteTiles.keys()).forEach((k) => { if (!want.includes(k) && state.lteTiles.size > 24) state.lteTiles.delete(k); });
+    state.lteTiles.forEach((a) => { for (const p of a) f.push(p); });
+    map.getSource('lte').setData({ type: 'FeatureCollection', features: f });
+  };
+  if (!missing.length) return;
+  Promise.all(missing.map((k) => getJSON('data/lte/' + k + '.json').then((d) => {
+    state.lteTiles.set(k, d.items.map((x) => point(x[0] / 1e5, x[1] / 1e5, { c: x[2], e: x[3], n: x[4], u: x[5] })));
+  }))).then(draw).catch(() => { draw(); say('4Gデータの一部を読み込めませんでした。地図を動かすと読み直します。'); });
+}
+
+let timer = 0;
+function refresh() { clearTimeout(timer); timer = setTimeout(() => { count(); loadOsm(); loadLte(); }, 120); }
+
+/* ---------- popup ---------- */
+function item(title, color, rows) {
+  const d = document.createElement('div'); d.className = 'it';
+  const s = document.createElement('strong'); s.textContent = title; s.style.borderLeft = '4px solid ' + color; s.style.paddingLeft = '8px';
+  const dl = document.createElement('dl');
+  rows.forEach((r) => {
+    if (r[1] === '' || r[1] == null) return;
+    const t = document.createElement('dt'), v = document.createElement('dd');
+    t.textContent = r[0]; v.textContent = r[1]; dl.append(t, v);
+  });
+  d.append(s, dl);
+  return d;
+}
+function describe(f) {
+  const p = f.properties, id = f.layer.id;
+  if (id === 'lte') return item('4G ' + CAR[p.c], COL[p.c], [['局番号', 'eNB ' + p.e], ['記録', p.n + 'セル'], ['最終観測', dayText(p.u)], ['位置', '推定']]);
+  if (id === 'osm') return item(['携帯の基地局', '通信塔・アンテナ(用途不明)'][p.k], p.k ? '#64748b' : '#0f766e', [['運営', p.o], ['方式', p.g], ['高さ', p.h ? p.h + ' m' : ''], ['出典', 'OpenStreetMap']]);
+  if (id === 'user') return item(p.title, p.c < 4 ? COL[p.c] : '#4b5563', [['詳細', p.info], ['出典', '自分のファイル']]);
+  return item(TIER[p.t] + ' ' + CAR[p.c], COL[p.c], [['セル番号', String(p.nci)], ['エリア番号', String(p.tac)], ['PLMN', '440-' + p.mnc], ['最終観測', dayText(p.u)], ['観測数', p.s + '回'], ['位置', '推定']]);
+}
+function click(e) {
+  const r = 12, layers = ['user', 'sa0', 'sa1', 'nr2', 'osm', 'lte'].filter((l) => map.getLayoutProperty(l, 'visibility') !== 'none');
+  const seen = new Set();
+  const fs = map.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], { layers: layers }).filter((f) => {
+    const k = f.layer.id + JSON.stringify(f.properties);
+    if (seen.has(k)) return false;
+    seen.add(k); return true;
+  });
+  if (!fs.length) return;
+  const box = document.createElement('div');
+  fs.slice(0, 12).forEach((f) => box.append(describe(f)));
+  if (fs.length > 12) {
+    const m = document.createElement('div'); m.className = 'it'; m.textContent = 'ほか' + (fs.length - 12) + '件。拡大すると分かれます。'; box.append(m);
+  }
+  new maplibregl.Popup({ maxWidth: '290px' }).setLngLat(fs[0].geometry.coordinates).setDOMContent(box).addTo(map);
+}
+
+/* ---------- own CSV ---------- */
+function splitLine(line) {
+  if (line.indexOf('"') < 0) return line.split(',');
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { out.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+const MNC = { 10: 0, 50: 1, 51: 1, 52: 1, 53: 1, 54: 1, 20: 2, 21: 2, 0: 2, 5: 2, 11: 3 };
+function classify(radio, mnc, tac, cell) {
+  if (radio !== 'NR') return -1;
+  if (cell < 268435456) return 2;
+  if (mnc === 10 && tac >= 0x510000 && tac < 0x5a0000) return 0;
+  if (mnc === 54 && tac >= 0x200000 && tac < 0x210000) return 0;
+  if (mnc === 20 && tac > 1 && tac < 65536) return 1;
+  return 2;
+}
+function parseCsv(text) {
+  const lines = text.split(/\r\n|\n|\r/), LIMIT = 150000;
+  if (!lines.length) throw new Error('empty');
+  let head = splitLine(lines[0].replace(/^\uFEFF/, '')).map((s) => s.trim().toLowerCase()), start = 1;
+  if (/^(gsm|umts|lte|nr|cdma)$/.test(head[0])) { head = ['radio', 'mcc', 'net', 'area', 'cell', 'unit', 'lon', 'lat', 'range', 'samples', 'changeable', 'created', 'updated', 'averagesignal']; start = 0; }
+  const col = (names) => head.findIndex((h) => names.includes(h));
+  const la = col(['lat', 'latitude', '緯度', 'y']), lo = col(['lon', 'lng', 'long', 'longitude', '経度', 'x']);
+  if (la < 0 || lo < 0) throw new Error('緯度と経度の列が見つかりません');
+  const ocid = head[0] === 'radio' && head.includes('cell'), nm = col(['name', '名称', '名前', '施設名', 'title']);
+  const f = []; let more = false;
+  for (let i = start; i < lines.length; i++) {
+    if (!lines[i]) continue;
+    const v = splitLine(lines[i]), y = parseFloat(v[la]), x = parseFloat(v[lo]);
+    if (!(y > 20 && y < 46.5 && x > 122 && x < 155)) continue;
+    let p;
+    if (ocid) {
+      const mcc = Number(v[1]), mnc = Number(v[2]);
+      if (mcc !== 440 && mcc !== 441) continue;
+      if (v[0] !== 'NR') continue;
+      if (mcc === 440 && (mnc === 25 || mnc === 26 || mnc === 55)) continue;
+      const t = classify(v[0], mnc, Number(v[3]), Number(v[4]));
+      const c = mcc === 440 && MNC[mnc] !== undefined ? MNC[mnc] : 9;
+      p = { c: c, title: (t >= 0 ? TIER[t] : v[0]) + ' ' + (CAR[c] || mcc + '-' + mnc), info: 'セル番号 ' + v[4] + ' / エリア番号 ' + v[3] };
+    } else {
+      p = { c: 9, title: (nm >= 0 && v[nm]) || '登録した地点', info: v.filter((s, j) => s && j !== la && j !== lo && j !== nm).slice(0, 6).join(' / ').slice(0, 300) };
+    }
+    if (f.length >= LIMIT) { more = true; break; }
+    f.push(point(x, y, p));
+  }
+  return { f: f, more: more, ocid: ocid };
+}
+async function loadFile(file) {
+  $('fmsg').textContent = '読み込み中';
+  try {
+    let blob = file;
+    const sig = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+    if (sig[0] === 0x1f && sig[1] === 0x8b) blob = await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+    const buf = await blob.arrayBuffer();
+    let text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { text = new TextDecoder('shift_jis').decode(buf); }
+    const r = parseCsv(text);
+    if (!r.f.length) throw new Error('日本国内の点がありませんでした');
+    map.getSource('user').setData({ type: 'FeatureCollection', features: r.f });
+    $('fmsg').textContent = fmt(r.f.length) + '件を黒いふちの点で重ねました。' + (r.ocid ? '5Gの行だけを使っています。' : '') + (r.more ? '多すぎるため途中までです。' : '');
+  } catch (e) {
+    $('fmsg').textContent = '読み込めませんでした。' + (e && e.message ? e.message : '');
+  }
+}
+
+/* ---------- UI ---------- */
+$('head').addEventListener('click', () => {
+  const c = $('panel').classList.toggle('closed');
+  $('head').setAttribute('aria-expanded', String(!c));
+});
+$('layers').addEventListener('change', apply);
+$('cars').addEventListener('change', apply);
+$('bOff').addEventListener('click', () => $('dOff').showModal());
+$('bAbout').addEventListener('click', () => $('dAbout').showModal());
+document.querySelectorAll('dialog').forEach((d) => {
+  d.querySelector('[data-close]').addEventListener('click', () => d.close());
+  d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+});
+$('file').addEventListener('change', (e) => { if (e.target.files[0]) loadFile(e.target.files[0]); e.target.value = ''; });
+$('pref').addEventListener('change', (e) => {
+  const p = state.stats && state.stats.prefectures.find((x) => String(x.id) === e.target.value);
+  if (!p) return;
+  const phone = innerWidth < 720;
+  if (phone && !$('panel').classList.contains('closed')) $('head').click();
+  map.fitBounds([[p.bbox[0], p.bbox[1]], [p.bbox[2], p.bbox[3]]], { padding: phone ? { top: 40, left: 20, right: 20, bottom: 90 } : { top: 30, left: 380, right: 60, bottom: 30 }, duration: 600 });
+});
+if (innerWidth < 720) $('head').click();
+
+function fillRow(tb, cells) {
+  const tr = document.createElement('tr');
+  cells.forEach((c, i) => { const e = document.createElement(i ? 'td' : 'th'); if (!i) e.scope = 'row'; e.textContent = c; tr.append(e); });
+  tb.append(tr);
+}
+function fillStats(s) {
+  $('n0').textContent = fmt(s.nr.tier[0]) + 'セル'; $('n1').textContent = fmt(s.nr.tier[1]) + 'セル'; $('n2').textContent = fmt(s.nr.tier[2]) + 'セル';
+  $('n3').textContent = fmt(s.lte_sites) + '局'; $('n4').textContent = fmt(s.osm.total) + '件';
+  s.prefectures.forEach((p) => {
+    const o = document.createElement('option'); o.value = p.id;
+    o.textContent = p.name + '(SA推定 ' + fmt(p.sa[0] + p.sa[1] + p.sa[2]) + ')'; $('pref').append(o);
+  });
+  const a = document.querySelector('#tb1 tbody'), b = document.querySelector('#tb2 tbody');
+  s.official.carriers.forEach((r) => fillRow(a, [r[0], fmt(r[1]), fmt(r[2]), r[3] === null ? 'なし' : r[3] + '%']));
+  s.official.bands.forEach((r) => fillRow(b, [r[0] + ' ' + r[1], fmt(r[2]), fmt(r[3]), Math.round(r[3] / r[2] * 1000) / 10 + '%']));
+}
+
+map.on('load', () => {
+  addLayers();
+  apply();
+  Promise.all([getJSON('data/nr.json'), getJSON('data/stats.json')]).then((r) => {
+    const d = r[0]; state.nr = d; state.stats = r[1];
+    const f = [];
+    for (let i = 0; i < d.count; i++) f.push(point(d.lon[i] / 1e5, d.lat[i] / 1e5, { c: d.c[i], t: d.t[i], nci: d.nci[i], tac: d.tac[i], mnc: d.mnc[i], s: d.s[i], u: d.u[i] }));
+    map.getSource('nr').setData({ type: 'FeatureCollection', features: f });
+    fillStats(r[1]);
+    refresh();
+  }).catch(() => { $('count').textContent = '読み込めませんでした。ページを開き直してください。'; });
+});
+map.on('moveend', refresh);
+map.on('click', click);
+map.on('mousemove', (e) => {
+  const l = ['user', 'sa0', 'sa1', 'nr2', 'osm', 'lte'].filter((x) => map.getLayer(x));
+  map.getCanvas().style.cursor = l.length && map.queryRenderedFeatures(e.point, { layers: l }).length ? 'pointer' : '';
+});
+</script>
+</body>
+</html>
