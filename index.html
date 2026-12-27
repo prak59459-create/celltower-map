@@ -54,6 +54,7 @@ legend{padding:0;font-size:13px;color:var(--sub);margin-bottom:4px}
 .res button.del{width:auto;color:var(--accent);padding:4px 2px 12px}
 .res b{display:block}
 .res span{display:block;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+[hidden]{display:none!important}
 .res .go{width:auto;color:var(--accent);font-weight:600;padding:4px 2px 12px}
 .res li>.it{padding-right:0}
 details{border-top:1px solid var(--line)}
@@ -137,8 +138,8 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 </div></dialog>
 
 <dialog id="dHand" aria-labelledby="tHand"><div class="dh"><h2 id="tHand">公開ページで見つけた局</h2><button type="button" data-close>閉じる</button></div><div class="db">
-<p>国や自治体の資料、通信会社の発表、記事などを1ページずつ読んで集めた、関東の<span id="hTotal"></span>件です。市区町村までしか分からない局は、地図には出さずここにだけ載せています。</p>
-<select id="hOnly" aria-label="絞り込み"><option value="">すべて</option><option value="sa">SA対応と書かれている局</option><option value="car">携帯会社の5G(共用を含む)</option><option value="area">市区町村までしか分からない局</option></select>
+<p>国や自治体の資料、通信会社の発表、記事などを1ページずつ読んで集めた、関東の<span id="hTotal"></span>件です。市区町村か施設名までしか分からない局は、地図には出さずここにだけ載せています。</p>
+<select id="hOnly" aria-label="絞り込み"><option value="">すべて</option><option value="sa">SA対応と書かれている局</option><option value="car">携帯会社の5G(共用を含む)</option><option value="area">地図に出していない局</option></select>
 <div id="handList"></div>
 </div></dialog>
 
@@ -715,7 +716,7 @@ $('fFind').addEventListener('submit', (e) => { e.preventDefault(); $('q').blur()
 /* ---------- stations read from public pages ---------- */
 const HK = (h) => h.k === 4 ? '中継器(基地局の電波を広げる装置)' : h.k === 2 ? 'ローカル5G(企業や自治体の専用網)' : h.k === 1 ? '複数の会社の共用設備' : h.g === '5G' ? '携帯会社の5G' : h.g === '4G' ? '4Gの局' : '局・鉄塔(4Gか5Gかの記載なし)';
 const HS = ['稼働中(ページの時点)', '終了した実証・臨時', '予定(その後は未確認)', '今の状態は不明'];
-const HQ = ['番地まで', '建物・施設まで', '付近まで(町名や駅の代表点。数百mずれることがあります)', '市区町村まで(地図には出していません)'];
+const HQ = ['番地まで', '建物・施設まで', '付近まで(町名や駅の代表点。数百mずれることがあります)', '市区町村まで(地図には出していません)', '施設の名前だけ(地図には出していません)'];
 const HU = { gov: '国', municipal: '自治体', press: '発表資料', carrier: '通信会社', sharing: '設備共用の会社', news: 'ニュース記事', blog: '個人の記録' };
 const handOp = (h) => h.o < 4 ? CAR[h.o] : h.w || (h.k === 1 ? '会社名の記載なし(共用)' : '記載なし');
 const handCol = (h) => h.o < 4 ? COL[h.o] : h.k === 2 ? '#7c4a1e' : '#334155';
