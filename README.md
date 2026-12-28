@@ -43,6 +43,6 @@
 | `data/muni.json` | 総務省 電波利用ポータル 無線局等情報検索(Web-API)を集計。市区町村の位置は「国土数値情報(行政区域データ)」(国土交通省)を加工して作成 | 各サイトの利用規約 |
 | `data/stats.json` の `official` | 出典：総務省ホームページ「令和8年度 電波の利用状況調査」([概要PDF](https://www.soumu.go.jp/main_content/001098796.pdf))を加工して作成 | 公共データ利用規約(PDL1.0) |
 | 背景地図 | [地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)(淡色地図)を直接読み込み | 国土地理院の利用規約 |
-| `vendor/` | [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) | BSD-3-Clause(`vendor/maplibre-LICENSE.txt`) |
+| `vendor/` | [Leaflet](https://github.com/Leaflet/Leaflet) | BSD-2-Clause(`vendor/leaflet-LICENSE.txt`) |
 
 都道府県の範囲は Natural Earth(パブリックドメイン)です。データを作った手順は `tools/` にあります。

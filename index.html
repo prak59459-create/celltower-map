@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <title>5G SA 基地局マップ</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 12 9 29h3l1.4-4h5.2l1.4 4h3zm0 5.5 1.7 5h-3.4z' fill='%232477d4'/%3E%3Ccircle cx='16' cy='9' r='3' fill='%232477d4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="vendor/leaflet.css">
 <style>
 :root{--bg:#ffffff;--fg:#17202a;--sub:#56616d;--line:#d9dfe5;--soft:#f1f4f7;--accent:#1d5fb0;--shadow:0 2px 14px rgba(20,30,40,.18)}
 @media (prefers-color-scheme:dark){:root{--bg:#1a2027;--fg:#edf1f5;--sub:#a5b0bb;--line:#36404a;--soft:#262e37;--accent:#8dbcf5;--shadow:0 2px 14px rgba(0,0,0,.5)}}
@@ -89,19 +89,31 @@ th:first-child,td:first-child{text-align:left}
 thead th{color:var(--sub);font-weight:500;font-size:12px}
 .filebtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);cursor:pointer;position:relative}
 .filebtn input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
-.maplibregl-popup-content{background:var(--bg);color:var(--fg);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);font:14px/1.5 inherit;max-height:46vh;overflow:auto}
-.maplibregl-popup-anchor-top .maplibregl-popup-tip,.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,.maplibregl-popup-anchor-top-right .maplibregl-popup-tip{border-bottom-color:var(--bg)}
-.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip{border-top-color:var(--bg)}
-.maplibregl-popup-close-button{width:36px;height:36px;font-size:20px;color:var(--sub)}
+#map{z-index:0}
+.leaflet-container{background:#e9edf0;font:inherit}
+.leaflet-tile-pane{filter:saturate(.8)}
+.leaflet-popup-content-wrapper{background:var(--bg);color:var(--fg);border-radius:12px;box-shadow:var(--shadow);padding:0}
+.leaflet-popup-content{margin:0;padding:12px 14px;font:14px/1.5 inherit;max-height:46vh;overflow:auto}
+.leaflet-popup-tip{background:var(--bg)}
+.leaflet-container a.leaflet-popup-close-button{width:40px;height:40px;font-size:22px;line-height:40px;color:var(--sub)}
+.leaflet-bar a,.leaflet-bar button{width:40px!important;height:40px!important;line-height:40px!important;background:var(--bg);color:var(--fg);border-color:var(--line)}
+.leaflet-bar a:hover,.leaflet-bar a.leaflet-disabled{background:var(--soft);color:var(--sub)}
+.loc button{display:grid;place-items:center;border:0;border-radius:2px;padding:0}
+.loc .busy{opacity:.5}
+.attr{display:flex;align-items:flex-start;gap:6px;background:rgba(255,255,255,.86);color:#333;border-radius:14px;font-size:11px;line-height:1.5}
+.attr button{flex:none;width:28px;height:28px;border:0;border-radius:50%;background:none;color:#333;font:700 14px/28px Georgia,serif;padding:0}
+.attr span{display:none;padding:5px 10px 5px 0}
+.attr.open span{display:block}
+.attr a{color:#333!important;text-decoration:underline}
+@media (max-width:719px){.attr{max-width:calc(100vw - 80px)}}
+@media (min-width:720px){.leaflet-top.leaflet-left{left:366px}.attr{max-width:420px}}
+@media (prefers-color-scheme:dark){.leaflet-container{background:#14181d}.leaflet-tile-pane{filter:invert(.92) hue-rotate(180deg) saturate(.4)}}
 .it{padding:8px 0;border-top:1px solid var(--line)}
 .it:first-child{border:0;padding-top:0;padding-right:28px}
 .it strong{display:block}
 .it dl{display:grid;grid-template-columns:auto 1fr;gap:0 10px;margin:2px 0 0;font-size:13px}
 .it dt{color:var(--sub)}
 .it dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.maplibregl-ctrl-attrib{font-size:11px}
-.maplibregl-ctrl-attrib,.maplibregl-ctrl-attrib a{color:#333}
-@media (max-width:719px){.maplibregl-ctrl-top-left .maplibregl-ctrl-attrib{max-width:calc(100vw - 70px)}}
 @media (min-width:720px){#panel{right:auto;width:350px;bottom:auto;top:12px;left:12px;max-height:calc(100vh - 24px)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -116,7 +128,7 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 <label class="row"><input type="checkbox" data-l="sa0" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.5" fill="currentColor"/></svg><b>5G SA 推定(強)</b><small id="n0"></small></label>
 <label class="row"><input type="checkbox" data-l="sa1" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="currentColor" fill-opacity=".35" stroke="currentColor" stroke-width="1.5"/></svg><b>5G SA 推定(中)</b><small id="n1"></small></label>
 <label class="row"><input type="checkbox" data-l="nr2" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/></svg><b>5G(SAか不明)</b><small id="n2"></small></label>
-<label class="row"><input type="checkbox" data-l="lte"><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="3" fill="currentColor"/></svg><b>4G(拡大すると表示)</b><small id="n3"></small></label>
+<label class="row"><input type="checkbox" data-l="lte" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="3" fill="currentColor"/></svg><b>4G(拡大すると表示)</b><small id="n3"></small></label>
 <label class="row"><input type="checkbox" data-l="osm"><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.5 15.5 15h-13z" fill="currentColor"/></svg><b>鉄塔・アンテナ(OSM)</b><small id="n4"></small></label>
 <label class="row"><input type="checkbox" data-l="hand" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5 16.5 9 9 16.5 1.5 9z" fill="currentColor"/></svg><b>公開ページで見つけた局(関東)</b><small id="n6"></small></label>
 <label class="row"><input type="checkbox" data-l="handold"><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5 16.5 9 9 16.5 1.5 9z" fill="currentColor" fill-opacity=".4"/></svg><b>同じく、終了・予定の局</b><small id="n7"></small></label>
@@ -209,7 +221,7 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 <li>背景地図: <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>(淡色地図)に点を重ねて表示。Shoreline data is derived from: United States. National Imagery and Mapping Agency. "Vector Map Level 0 (VMAP0)." Bethesda, MD: Denver, CO: The Agency; USGS Information Services, 1997.</li>
 <li>n77の局数: 総務省 電波利用ポータル(無線局等情報検索)のWeb-APIで取得した情報を集計して作成。サービスの内容は総務省によって保証されたものではありません。市区町村の目印の位置は「国土数値情報(行政区域データ)」(国土交通省)を加工して作成。</li>
 <li>都道府県の範囲: Natural Earth(パブリックドメイン)</li>
-<li>地図の表示: MapLibre GL JS(BSD-3-Clause)</li>
+<li>地図の表示: Leaflet(BSD-2-Clause)</li>
 </ul>
 </div></dialog>
 <noscript><p style="position:absolute;z-index:9;background:#fff;color:#000;padding:16px">この地図の表示にはJavaScriptが必要です。</p></noscript>
@@ -218,11 +230,11 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 addEventListener('error', function (e) {
   if (window.__mapReady) return;
   var m = String(e.message || '');
-  document.getElementById('count').textContent = /webgl/i.test(m) ? 'このブラウザでは地図を描けません(WebGLが使えません)。' : '地図を始められませんでした。' + (m ? '(' + m.slice(0, 160) + ')' : '');
+  document.getElementById('count').textContent = '地図を始められませんでした。' + (m ? '(' + m.slice(0, 160) + ')' : '');
 }, true);
 </script>
 <script type="module">
-import * as maplibregl from './vendor/maplibre-gl.mjs';
+import * as maps from './map2d.js?v=1';
 
 const CAR = ['NTTドコモ', 'au(KDDI)', 'ソフトバンク', '楽天モバイル'];
 const COL = ['#d62839', '#ee8500', '#2477d4', '#a23fd1'];
@@ -231,42 +243,17 @@ const EMPTY = { type: 'FeatureCollection', features: [] };
 const LTE_ZOOM = 9;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Number(n).toLocaleString('ja-JP');
-const dark = matchMedia('(prefers-color-scheme: dark)');
 const state = { nr: null, stats: null, osm: null, lteTiles: new Map(), lteBusy: 0, userCount: 0, mine: [], hand: null, muni: null };
 
 let map = null, ready = false;
 try {
-map = new maplibregl.Map({
-  container: 'map', center: [137.5, 36.5], zoom: 4.6, minZoom: 4, maxZoom: 18, hash: true,
-  maxBounds: [[112, 17], [164, 50]], dragRotate: false, pitchWithRotate: false, attributionControl: false,
-  style: {
-    version: 8,
-    sources: { gsi: { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'], tileSize: 256, minzoom: 5, maxzoom: 18,
-      attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a> | <a href="https://opencellid.org" target="_blank" rel="noopener">OpenCellID</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>) | © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>' } },
-    layers: [
-      { id: 'bg', type: 'background', paint: { 'background-color': dark.matches ? '#14181d' : '#e9edf0' } },
-      { id: 'gsi', type: 'raster', source: 'gsi', paint: basePaint() }
-    ]
-  }
+map = new maps.Map({
+  container: 'map', center: [139.45, 36.05], zoom: 7, minZoom: 4, maxZoom: 18, maxBounds: [[112, 17], [164, 50]],
+  tiles: { url: 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', maxzoom: 18 },
+  attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a> | <a href="https://opencellid.org" target="_blank" rel="noopener">OpenCellID</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>) | © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'
 });
-map.touchZoomRotate.disableRotation();
-map.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-left');
-map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false }), 'top-right');
-map.addControl(new maplibregl.ScaleControl(), 'top-right');
+map.fail = () => { $('count').textContent = '現在地を取得できませんでした。位置情報の許可を確かめてください。'; };
 } catch (e) { map = null; }
-
-function basePaint() {
-  return dark.matches
-    ? { 'raster-brightness-min': 0.92, 'raster-brightness-max': 0.08, 'raster-saturation': -0.6 }
-    : { 'raster-brightness-min': 0, 'raster-brightness-max': 1, 'raster-saturation': -0.2 };
-}
-dark.addEventListener('change', () => {
-  if (!map) return;
-  const p = basePaint();
-  Object.keys(p).forEach((k) => map.setPaintProperty('gsi', k, p[k]));
-  map.setPaintProperty('bg', 'background-color', dark.matches ? '#14181d' : '#e9edf0');
-});
 
 const colorExpr = ['match', ['get', 'c'], 0, COL[0], 1, COL[1], 2, COL[2], 3, COL[3], '#4b5563'];
 const checked = (l) => document.querySelector('[data-l="' + l + '"]').checked;
@@ -298,7 +285,7 @@ function triangle(color) {
 }
 
 function addLayers() {
-  const radius = ['interpolate', ['linear'], ['zoom'], 4, 1.8, 8, 3.2, 12, 6, 16, 9];
+  const radius = ['interpolate', ['linear'], ['zoom'], 4, 2.4, 7, 3.4, 12, 6.5, 16, 9];
   ['osm', 'lte', 'nr', 'user', 'mine', 'hit', 'hand', 'muni', 'area'].forEach((s) => map.addSource(s, { type: 'geojson', data: EMPTY, tolerance: 0 }));
   map.addImage('tri-m', triangle('#0f766e'), { pixelRatio: 2 });
   map.addImage('tri-o', triangle('#64748b'), { pixelRatio: 2 });
@@ -428,7 +415,7 @@ function click(e) {
   if (fs.length > 30) {
     const m = document.createElement('div'); m.className = 'it'; m.textContent = 'ほか' + (fs.length - 30) + '件。拡大すると分かれます。'; box.append(m);
   }
-  new maplibregl.Popup({ maxWidth: '290px' }).setLngLat(fs[0].geometry.coordinates).setDOMContent(box).addTo(map);
+  new maps.Popup({ maxWidth: '290px' }).setLngLat(fs[0].geometry.coordinates).setDOMContent(box).addTo(map);
 }
 
 /* ---------- own CSV ---------- */
@@ -648,7 +635,7 @@ function show(lon, lat, layer, props, zoom) {
   map.getSource('hit').setData({ type: 'FeatureCollection', features: [point(lon, lat, {})] });
   map.jumpTo({ center: [lon, lat], zoom: zoom || 14 });
   const box = el('div'); box.append(describe({ properties: props, layer: { id: layer } }));
-  const pop = new maplibregl.Popup({ maxWidth: '290px', offset: 20 }).setLngLat([lon, lat]).setDOMContent(box).addTo(map);
+  const pop = new maps.Popup({ maxWidth: '290px', offset: 20 }).setLngLat([lon, lat]).setDOMContent(box).addTo(map);
   pop.on('close', () => map.getSource('hit').setData(EMPTY));
 }
 function nrRows(ul, idx, label) {
@@ -1001,7 +988,7 @@ if (map) {
     map.getCanvas().style.cursor = l.length && map.queryRenderedFeatures(e.point, { layers: l }).length ? 'pointer' : '';
   });
 } else {
-  $('count').textContent = 'このブラウザでは地図を描けません(WebGLが使えません)。番号の検索は使えます。';
+  $('count').textContent = 'このブラウザでは地図を描けません。番号の検索は使えます。';
 }
 </script>
 </body>
