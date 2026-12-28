@@ -80,7 +80,8 @@ dialog::backdrop{background:rgba(10,16,22,.5)}
 .db h3{font-size:15px;margin:18px 0 4px}
 .db h3:first-child{margin-top:0}
 .db p,.db ul{margin:0 0 8px}
-.db ul{padding-left:1.2em}
+.db ul,.db ol{padding-left:1.4em}
+.db ol{margin:0 0 8px}
 .db a{color:var(--accent);overflow-wrap:anywhere}
 .tw{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
@@ -90,6 +91,10 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 .filebtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);cursor:pointer;position:relative}
 .filebtn input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 #map{z-index:0}
+.rl{display:block;font-weight:600;margin:8px 0 4px}
+#rsrp{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--fg);font:inherit;font-size:16px;padding:0 12px}
+.spots{border:0}
+.spots summary{font-weight:400;color:var(--sub);font-size:14px}
 .leaflet-container{background:#e9edf0;font:inherit}
 .leaflet-tile-pane{filter:saturate(.8)}
 .leaflet-popup-content-wrapper{background:var(--bg);color:var(--fg);border-radius:12px;box-shadow:var(--shadow);padding:0}
@@ -133,7 +138,7 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 <label class="row"><input type="checkbox" data-l="hand" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5 16.5 9 9 16.5 1.5 9z" fill="currentColor"/></svg><b>公開ページで見つけた局(関東)</b><small id="n6"></small></label>
 <label class="row"><input type="checkbox" data-l="handold"><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5 16.5 9 9 16.5 1.5 9z" fill="currentColor" fill-opacity=".4"/></svg><b>同じく、終了・予定の局</b><small id="n7"></small></label>
 <label class="row"><input type="checkbox" data-l="muni" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="5" width="16" height="8" rx="4" fill="#134e4a" stroke="currentColor"/></svg><b>市区町村ごとのn77の局数(関東)</b><small id="n8"></small></label>
-<label class="row" id="rMine" hidden><input type="checkbox" data-l="mine" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.5" fill="#16a34a" stroke="currentColor" stroke-width="2"/></svg><b>自分で登録したセル</b><small id="n5"></small></label>
+<label class="row" id="rMine" hidden><input type="checkbox" data-l="mine" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.5" fill="#16a34a" stroke="currentColor" stroke-width="2"/></svg><b>自分で測ったセル(白い丸が推定した局)</b><small id="n5"></small></label>
 </fieldset>
 <fieldset id="cars"><legend>事業者</legend><div class="chips">
 <label class="chip" style="--c:#d62839"><input type="checkbox" value="0" checked><i></i>ドコモ</label>
@@ -209,6 +214,14 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 <li><b>別の種類の番号:</b> PCI(0〜1007)は使い回される番号なので、場所は決まりません。</li>
 </ul>
 <p>5Gのセル番号は、前半が局番号(gNB)、後半がその局の中のセル番号です。前半の長さは事業者が決め、公表されていません。このサイトは24ビットと仮定して局番号を出しています。</p>
+<h3 id="hMeasure">自分で測って局の場所を推定する</h3>
+<ol>
+<li>通信中の画面(iPhoneはフィールドテスト)で、Cell IDとRSRPを見ます。</li>
+<li>「セル番号・局番号で探す」にCell IDを入れて探し、RSRPを入れて「現在地で記録」を押します。</li>
+<li>Cell IDが同じまま、数百mずつ離れた場所で3か所以上くり返します。5〜8か所あると良くなります。</li>
+</ol>
+<p>緑の円が局のありそうな範囲、白い丸がその中心です。電波の強さと距離の関係、アンテナの向きを仮定して計算した推定です。本物の局では確かめていません。計算で作った電波で試したところ、1.5km以内の8か所で測ると、外れは半分が約400m以内で、円の中に局があったのは8割台でした。建物や地形で、実際はもっと外れることがあります。</p>
+<p>アンテナは1方向に向いていることが多く、測った場所は局の片側に寄ります。円の中心の近くや反対側まで歩いて測るのがおすすめです。私有地や線路、交通量の多い場所には入らず、立ち止まって操作してください。</p>
 <h3>自分のファイルを重ねる</h3>
 <p>OpenCelliDのCSV(.csv、.csv.gz)か、緯度と経度の列があるCSVを重ねられます。ファイルはこの端末の中だけで読み、どこにも送りません。</p>
 <p><label class="filebtn">CSVを選ぶ<input type="file" id="file" accept=".csv,.gz,.txt,text/csv,application/gzip"></label></p>
@@ -235,6 +248,7 @@ addEventListener('error', function (e) {
 </script>
 <script type="module">
 import * as maps from './map2d.js?v=1';
+import { locate } from './locate.js?v=1';
 
 const CAR = ['NTTドコモ', 'au(KDDI)', 'ソフトバンク', '楽天モバイル'];
 const COL = ['#d62839', '#ee8500', '#2477d4', '#a23fd1'];
@@ -286,7 +300,7 @@ function triangle(color) {
 
 function addLayers() {
   const radius = ['interpolate', ['linear'], ['zoom'], 4, 2.4, 7, 3.4, 12, 6.5, 16, 9];
-  ['osm', 'lte', 'nr', 'user', 'mine', 'hit', 'hand', 'muni', 'area'].forEach((s) => map.addSource(s, { type: 'geojson', data: EMPTY, tolerance: 0 }));
+  ['osm', 'lte', 'nr', 'user', 'mine', 'hit', 'hand', 'muni', 'area', 'guess', 'guessa'].forEach((s) => map.addSource(s, { type: 'geojson', data: EMPTY, tolerance: 0 }));
   map.addImage('tri-m', triangle('#0f766e'), { pixelRatio: 2 });
   map.addImage('tri-o', triangle('#64748b'), { pixelRatio: 2 });
   map.addLayer({ id: 'lte', type: 'circle', source: 'lte', minzoom: LTE_ZOOM, paint: { 'circle-color': colorExpr, 'circle-opacity': 0.75, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 1.5, 13, 3.5, 16, 5] } });
@@ -302,7 +316,10 @@ function addLayers() {
   map.addLayer({ id: 'muni', type: 'symbol', source: 'muni', minzoom: 7, maxzoom: 12.5, layout: { 'icon-image': ['get', 'ic'], 'symbol-sort-key': ['get', 'k'], 'icon-padding': 4 } });
   map.addLayer({ id: 'areaf', type: 'fill', source: 'area', paint: { 'fill-color': '#e11d48', 'fill-opacity': 0.08 } });
   map.addLayer({ id: 'area', type: 'line', source: 'area', paint: { 'line-color': '#e11d48', 'line-width': 2.5 } });
-  map.addLayer({ id: 'mine', type: 'circle', source: 'mine', paint: { 'circle-color': '#16a34a', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 4, 12, 8, 16, 11], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
+  map.addLayer({ id: 'guessf', type: 'fill', source: 'guessa', paint: { 'fill-color': '#16a34a', 'fill-opacity': 0.12 } });
+  map.addLayer({ id: 'guessl', type: 'line', source: 'guessa', paint: { 'line-color': '#16a34a', 'line-width': 2.5 } });
+  map.addLayer({ id: 'guess', type: 'circle', source: 'guess', paint: { 'circle-color': '#fff', 'circle-radius': 9, 'circle-stroke-color': '#15803d', 'circle-stroke-width': 5 } });
+  map.addLayer({ id: 'mine', type: 'circle', source: 'mine', paint: { 'circle-color': '#16a34a', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 3, 12, 5, 16, 7], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
   map.addLayer({ id: 'hit', type: 'circle', source: 'hit', paint: { 'circle-opacity': 0, 'circle-radius': 18, 'circle-stroke-color': '#e11d48', 'circle-stroke-width': 4 } });
 }
 
@@ -323,7 +340,7 @@ function apply() {
     map.setFilter(x[0], ['all', ['==', ['get', 'old'], x[1]], ['any', inC, ['==', ['get', 'c'], 9]]]);
   });
   map.setLayoutProperty('muni', 'visibility', checked('muni') ? 'visible' : 'none');
-  map.setLayoutProperty('mine', 'visibility', checked('mine') ? 'visible' : 'none');
+  ['mine', 'guess', 'guessf', 'guessl'].forEach((l) => map.setLayoutProperty(l, 'visibility', checked('mine') ? 'visible' : 'none'));
   refresh();
 }
 
@@ -396,13 +413,14 @@ function describe(f) {
   if (id === 'osm') return item(['携帯の基地局', '通信塔・アンテナ(用途不明)'][p.k], p.k ? '#64748b' : '#0f766e', [['運営', p.o], ['方式', p.g], ['高さ', p.h ? p.h + ' m' : ''], ['出典', 'OpenStreetMap']]);
   if (id === 'muni') return muniItem(state.muni[p.i]);
   if (id === 'hand' || id === 'handold') return handItem(state.hand[p.i]);
-  if (id === 'mine') return item('自分で登録したセル', '#16a34a', [['番号', p.v], ['メモ', p.memo], ['登録日', p.d], ['位置', '登録したときの場所']]);
+  if (id === 'mine') return item('自分で測った場所', '#16a34a', [['番号', p.v], ['強さ', p.r == null ? '' : p.r + ' dBm'], ['記録', p.d + (p.h ? ' ' + p.h : '')], ['位置', '記録したときに自分がいた場所']]);
+  if (id === 'guess') return guessItem(groups()[p.i]);
   if (id === 'user') return item(p.title, p.c < 4 ? COL[p.c] : '#4b5563', [['詳細', p.info], ['出典', '自分のファイル']]);
   return item(TIER[p.t] + ' ' + CAR[p.c], COL[p.c], [['セル番号', String(p.nci)], ['16進', hex(p.nci)], ['局番号', p.t === 2 && p.nci < NRMIN ? '' : 'gNB ' + Math.floor(p.nci / 4096) + ' (24ビットと仮定)'], ['エリア番号', p.tac + ' (16進 ' + hex(p.tac) + ')'], ['PLMN', '440-' + p.mnc], ['最終観測', dayText(p.u)], ['観測数', p.s + '回'], ['位置', '推定']]);
 }
 function click(e) {
   if (!ready) return;
-  const r = 12, layers = ['mine', 'user', 'hand', 'handold', 'muni', 'sa0', 'sa1', 'nr2', 'osm', 'lte'].filter((l) => map.getLayoutProperty(l, 'visibility') !== 'none');
+  const r = 12, layers = ['guess', 'mine', 'user', 'hand', 'handold', 'muni', 'sa0', 'sa1', 'nr2', 'osm', 'lte'].filter((l) => map.getLayoutProperty(l, 'visibility') !== 'none');
   const seen = new Set();
   const fs = map.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], { layers: layers }).filter((f) => {
     const k = f.layer.id + JSON.stringify(f.properties);
@@ -683,7 +701,7 @@ async function search(raw, tacRaw) {
     const add = (rank, node) => part.push({ rank: rank, node: node });
     const nr = (rank, idx, label) => { const t = el('ul'); nrRows(t, idx, label + tag); Array.from(t.children).forEach((n) => add(rank, n)); };
     const r = findNr(x, c), cell = x.v >= NRMIN || x.cid !== undefined;
-    state.mine.filter((m) => m.n === x.v && (m.cid == null ? undefined : m.cid) === x.cid).forEach((m) => add(0, resultRow('自分で登録したセル' + tag, m.v + ' / ' + m.d, () => show(m.lon, m.lat, 'mine', m))));
+    groups().filter((k) => k.n === x.v && k.cid === (x.cid == null ? null : x.cid)).forEach((k) => add(0, resultRow('自分で測ったセル' + tag, groupText(k), () => showGroup(k))));
     let l = [];
     try { l = await findLte(x, c); } catch (e) { failed = true; }
     nr(0, r.exact, '一致');
@@ -724,19 +742,7 @@ async function search(raw, tacRaw) {
       const o = el('button', 'ほかの地図で探す', 'act'); o.type = 'button'; o.addEventListener('click', openLinks); box.append(o);
     }
   }
-  if (!areaOnly && !a.length && x0.v > 1007) {
-    const p = el('p', 'いま自分がつながっているセルなら、この端末だけに登録できます。どこにも送りません。', 'hint'), name = fields.id;
-    const g1 = el('button', '現在地で登録', 'act'), g2 = el('button', '地図の中心で登録', 'act');
-    g1.type = g2.type = 'button';
-    g1.addEventListener('click', () => {
-      if (!navigator.geolocation) { p.textContent = 'この端末では現在地を取得できません。地図の中心で登録してください。'; return; }
-      p.textContent = '現在地を調べています'; g1.disabled = true;
-      navigator.geolocation.getCurrentPosition((g) => addMine(name, x0, g.coords.longitude, g.coords.latitude),
-        () => { g1.disabled = false; p.textContent = '現在地を取得できませんでした。位置情報を許可するか、地図の中心で登録してください。'; }, { enableHighAccuracy: true, timeout: 20000 });
-    });
-    g2.addEventListener('click', () => { const m = map.getCenter(); addMine(name, x0, m.lng, m.lat); });
-    box.append(p, g1); if (ready) box.append(g2);
-  }
+  if (!areaOnly && x0.v > 1007 && (!a.length || groups().some((k) => k.n === x0.v && k.cid === (x0.cid == null ? null : x0.cid)))) recordBox(box, fields.id, x0);
 }
 
 /* ---------- cells kept on this device only ---------- */
@@ -747,33 +753,142 @@ function loadMine() {
 function saveMine() {
   try { localStorage.setItem(KEY, JSON.stringify(state.mine)); return true; } catch (e) { return false; }
 }
-function addMine(raw, x, lon, lat) {
-  const t = new Date();
-  state.mine.push({ v: raw.trim().slice(0, 60), n: x.v, cid: x.cid, lon: Math.round(lon * 1e5) / 1e5, lat: Math.round(lat * 1e5) / 1e5, d: t.getFullYear() + '年' + (t.getMonth() + 1) + '月' + t.getDate() + '日' });
+// One group per cell number. A place counts as new when it is more than 50 m from the others.
+let grouped = null;
+function groups() {
+  if (grouped) return grouped;
+  const by = new Map();
+  state.mine.forEach((m) => {
+    const cid = m.cid == null ? null : m.cid, k = m.n + '/' + cid;
+    if (!by.has(k)) by.set(k, { v: m.v, n: m.n, cid: cid, all: [], spots: [] });
+    const g = by.get(k); g.all.push(m);
+    if (!g.spots.some((p) => meters(p, m) < 50)) g.spots.push(m);
+  });
+  grouped = Array.from(by.values());
+  grouped.forEach((g) => { g.guess = g.spots.length >= NEED ? locate(g.all) : null; });
+  return grouped;
+}
+const NEED = 3;
+const meters = (p, q) => Math.hypot((p.lon - q.lon) * 111320 * Math.cos(p.lat * Math.PI / 180), (p.lat - q.lat) * 110950);
+const about = (km) => km <= .95 ? '約' + Math.ceil(km * 20 - 1e-9) * 50 + 'm' : '約' + (Math.ceil(km * 10 - 1e-9) / 10) + 'km';
+function groupText(g) {
+  return g.spots.length + 'か所で記録 / ' + (g.guess ? '誤差は半径' + about(g.guess.km) : 'あと' + (NEED - g.spots.length) + 'か所で局の場所を推定');
+}
+function nextStep(g) {
+  if (!g.guess) return '50m以上離れた場所で、あと' + (NEED - g.spots.length) + 'か所測ると、局の場所を推定できます。';
+  const near = Math.min(...g.spots.map((p) => meters(p, g.guess)));
+  return near > 250 ? '次は円の中心の近くで測ると、誤差が小さくなりやすいです。' : '次は円の中の、まだ測っていない方角で測ると、誤差が小さくなりやすいです。';
+}
+function closeAll() {
+  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+  if (innerWidth < 720 && !$('panel').classList.contains('closed')) $('head').click();
+}
+function showGroup(g) {
+  if (!ready) return;
+  if (!g.guess) { const m = g.all[g.all.length - 1]; show(m.lon, m.lat, 'mine', m, 15); return; }
+  closeAll(); turnOn('mine', null);
+  const c = ring(g.guess.lon, g.guess.lat, g.guess.km), x = c.map((p) => p[0]).concat(g.all.map((m) => m.lon)), y = c.map((p) => p[1]).concat(g.all.map((m) => m.lat));
+  map.fitBounds([[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]], { padding: 40, maxZoom: 16 });
+  const box = el('div'); box.append(guessItem(g));
+  new maps.Popup({ maxWidth: '290px' }).setLngLat([g.guess.lon, g.guess.lat]).setDOMContent(box).addTo(map);
+}
+function guessItem(g) {
+  return item('推定した局の場所', '#16a34a', [['番号', g.v], ['誤差', '半径' + about(g.guess.km) + '(緑の円)'], ['記録', g.spots.length + 'か所'], ['ヒント', nextStep(g)]]);
+}
+// Phones often give a rough first position, so wait a few seconds for a better one.
+function here(done, fail) {
+  if (!navigator.geolocation) { fail(); return; }
+  let best = null, over = false, id = null;
+  const end = () => {
+    if (over) return;
+    over = true; clearTimeout(timer); if (id !== null) navigator.geolocation.clearWatch(id);
+    if (best) done(best); else fail();
+  };
+  const timer = setTimeout(end, 12000);
+  id = navigator.geolocation.watchPosition((g) => {
+    if (over) return;
+    if (!best || g.coords.accuracy < best.accuracy) best = g.coords;
+    if (best.accuracy <= 15) end();
+  }, (e) => { if (!best && e.code === 1) end(); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 });
+  if (over) navigator.geolocation.clearWatch(id);
+}
+// '' -> null (not given), a number -> dBm, NaN -> cannot be read. "102" and "-102" mean the same.
+function readPower(t) {
+  const s = t.normalize('NFKC').replace(/[‐-―−ー]/g, '-').replace(/rsrp|dbm|[:=\s]/gi, '');
+  if (!s) return null;
+  const v = /^-?\d+(\.\d+)?$/.test(s) ? -Math.abs(Number(s)) : NaN;
+  return v <= -30 && v >= -156 ? v : NaN;
+}
+function recordBox(box, name, x) {
+  const g0 = groups().find((k) => k.n === x.v && k.cid === (x.cid == null ? null : x.cid));
+  const lab = el('label', '電波の強さ RSRP(dBm)', 'rl'), f = el('input'), msg = el('p', '', 'hint'), b1 = el('button', '現在地で記録', 'act'), b2 = el('button', '地図の中心で記録', 'act');
+  f.type = 'text'; f.inputMode = 'decimal'; f.autocomplete = 'off'; f.placeholder = '例: 102(マイナスは省略可)'; f.id = 'rsrp'; lab.htmlFor = 'rsrp';
+  b1.type = b2.type = 'button'; msg.setAttribute('role', 'status');
+  const put = (lon, lat, acc) => { const v = readPower(f.value); addMine(name, x, lon, lat, v, acc); };
+  const ok = () => { if (!Number.isNaN(readPower(f.value))) return true; msg.textContent = 'RSRPを読めませんでした。-30から-156までの数字で入れてください。'; f.focus(); return false; };
+  b1.addEventListener('click', () => {
+    if (!ok()) return;
+    msg.textContent = '現在地を調べています。そのまま数秒待ってください。'; b1.disabled = b2.disabled = f.disabled = true;
+    here((c) => put(c.longitude, c.latitude, c.accuracy), () => { b1.disabled = b2.disabled = f.disabled = false; msg.textContent = '現在地を取得できませんでした。位置情報を許可するか、地図の中心を今いる場所に合わせて記録してください。'; });
+  });
+  b2.addEventListener('click', () => { if (ok()) { const m = map.getCenter(); put(m.lng, m.lat, null); } });
+  box.append(el('h3', g0 ? '別の場所で測る' : '自分で測って場所を推定する'),
+    el('p', g0 ? nextStep(g0) : 'このセルにつながっている場所を3か所以上で記録すると、局の場所を推定して地図に円で出します。記録はこの端末だけに残り、どこにも送りません。', 'hint'),
+    el('p', '端末の画面のCell IDがこの番号のままか確かめてから、屋外で記録してください。', 'hint'), lab, f, b1);
+  if (ready) box.append(b2);
+  box.append(msg);
+}
+function addMine(raw, x, lon, lat, power, acc) {
+  const t = new Date(), cid = x.cid == null ? null : x.cid, rough = acc != null && acc > 200;
+  const m = { v: raw.trim().slice(0, 60), n: x.v, cid: x.cid, lon: Math.round(lon * 1e5) / 1e5, lat: Math.round(lat * 1e5) / 1e5, d: t.getFullYear() + '年' + (t.getMonth() + 1) + '月' + t.getDate() + '日', h: t.getHours() + ':' + String(t.getMinutes()).padStart(2, '0') };
+  if (power != null) m.r = power;
+  if (acc != null) m.a = Math.round(acc);
+  const before = (groups().find((k) => k.n === x.v && k.cid === cid) || { spots: [] }).spots.length;
+  state.mine.push(m);
   const ok = saveMine();
   drawMine();
-  $('res').replaceChildren(el('p', ok ? 'この端末に登録しました。' : '表示はしましたが、この端末に保存できませんでした。ページを閉じると消えます。'));
+  const g = groups().find((k) => k.n === x.v && k.cid === cid), box = $('res');
+  box.replaceChildren(el('p', (g.spots.length > before ? g.spots.length + 'か所目を記録しました。' : '記録しました。前の場所から50m以内なので、場所の数は' + g.spots.length + 'か所のままです。')
+    + (g.guess ? '推定した場所の誤差は半径' + about(g.guess.km) + 'です。' : '') + (rough ? '現在地の精度が' + about(acc / 1000) + 'と粗いので、正確な位置情報をオンにすると良くなります。' : '')
+    + (ok ? '' : 'ただし、この端末に保存できませんでした。ページを閉じると消えます。')));
+  if (ready) { const b = el('button', '地図で見る', 'act'); b.type = 'button'; b.addEventListener('click', () => showGroup(groups().find((k) => k.n === x.v && k.cid === cid) || g)); box.append(b); }
+  recordBox(box, m.v, x);
 }
+function dropMine(list) { state.mine = state.mine.filter((y) => !list.includes(y)); saveMine(); $('res').replaceChildren(); drawMine(); }
 function drawMine() {
-  $('rMine').hidden = !state.mine.length; $('n5').textContent = state.mine.length + '件';
+  grouped = null;
+  const gs = groups();
+  $('rMine').hidden = !state.mine.length; $('n5').textContent = gs.length + 'セル';
   const box = $('mineBox'); box.replaceChildren();
-  if (state.mine.length) {
+  if (gs.length) {
     const ul = el('ul', '', 'res');
-    state.mine.forEach((m) => {
-      const li = resultRow(m.v, m.d + 'に登録', () => show(m.lon, m.lat, 'mine', m)), x = el('button', '削除', 'del');
-      x.type = 'button'; x.setAttribute('aria-label', m.v + 'の登録を削除');
-      x.addEventListener('click', () => { if (!confirm(m.v + ' の登録を削除しますか?')) return; state.mine = state.mine.filter((y) => y !== m); saveMine(); drawMine(); });
-      li.append(x); ul.append(li);
+    gs.forEach((g) => {
+      const li = resultRow(g.v, groupText(g), () => showGroup(g)), more = el('button', '別の場所で測る', 'del'), d = el('details', '', 'spots'), sub = el('ul', '', 'res'), all = el('button', 'このセルの記録を全部削除', 'del');
+      more.type = all.type = 'button';
+      more.addEventListener('click', () => { $('q').value = g.v; $('res').replaceChildren(); recordBox($('res'), g.v, { v: g.n, cid: g.cid == null ? undefined : g.cid }); $('res').scrollIntoView({ block: 'center' }); });
+      g.all.forEach((m, i) => {
+        const s = resultRow((i + 1) + '. ' + (m.r == null ? '強さの記録なし' : m.r + ' dBm'), m.d + (m.h ? ' ' + m.h : '') + (m.a == null ? '' : ' / 位置の精度 約' + m.a + 'm'), () => show(m.lon, m.lat, 'mine', m, 16)), x = el('button', '削除', 'del');
+        x.type = 'button'; x.setAttribute('aria-label', (i + 1) + '番目の記録を削除');
+        x.addEventListener('click', () => { if (confirm((i + 1) + '番目の記録を削除しますか?')) dropMine([m]); });
+        s.append(x); sub.append(s);
+      });
+      all.addEventListener('click', () => { if (confirm(g.v + ' の記録を全部削除しますか?')) dropMine(g.all); });
+      d.append(el('summary', '記録した場所(' + g.all.length + '件)'), sub, all);
+      li.append(more, d); ul.append(li);
     });
-    const e = el('button', '登録したセルをCSVで保存', 'act'); e.type = 'button';
+    const e = el('button', '記録をCSVで保存', 'act'); e.type = 'button';
     e.addEventListener('click', () => {
-      const q = (z) => '"' + String(z).replace(/"/g, '""') + '"';
-      const u = URL.createObjectURL(new Blob(['\uFEFF名称,緯度,経度,登録日\n' + state.mine.map((m) => [q(m.v), m.lat, m.lon, q(m.d)].join(',')).join('\n') + '\n'], { type: 'text/csv' }));
+      const q = (z) => '"' + String(z).replace(/"/g, '""') + '"', no = (z) => z == null ? '' : z;
+      const u = URL.createObjectURL(new Blob(['\uFEFF名称,緯度,経度,登録日,時刻,RSRP(dBm),位置の精度(m)\n' + state.mine.map((m) => [q(m.v), m.lat, m.lon, q(m.d), no(m.h), no(m.r), no(m.a)].join(',')).join('\n') + '\n'], { type: 'text/csv' }));
       const a = el('a'); a.href = u; a.download = 'my-cells.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000);
     });
-    box.append(el('h3', '自分で登録したセル'), el('p', 'この端末のブラウザの中だけにあります。ブラウザのデータを消すか、長いあいだ開かないと消えることがあるので、残したいときはCSVで保存してください。', 'hint'), ul, e);
+    box.append(el('h3', '自分で測ったセル'), el('p', 'この端末のブラウザの中だけにあります。ブラウザのデータを消すか、長いあいだ開かないと消えることがあるので、残したいときはCSVで保存してください。', 'hint'), ul, e);
   }
-  if (ready) map.getSource('mine').setData({ type: 'FeatureCollection', features: state.mine.map((m) => point(m.lon, m.lat, m)) });
+  if (!ready) return;
+  const fc = (f) => ({ type: 'FeatureCollection', features: f }), has = gs.filter((g) => g.guess);
+  map.getSource('mine').setData(fc(state.mine.map((m) => point(m.lon, m.lat, m))));
+  map.getSource('guess').setData(fc(has.map((g) => point(g.guess.lon, g.guess.lat, { i: gs.indexOf(g) }))));
+  map.getSource('guessa').setData(fc(has.map((g) => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring(g.guess.lon, g.guess.lat, g.guess.km)] } }))));
 }
 $('fFind').addEventListener('submit', (e) => { e.preventDefault(); $('q').blur(); $('qt').blur(); search($('q').value, $('qt').value); });
 // A one-line field drops line breaks, which would glue pasted numbers together.
@@ -984,7 +1099,7 @@ if (map) {
   map.on('moveend', refresh);
   map.on('click', click);
   map.on('mousemove', (e) => {
-    const l = ['mine', 'user', 'hand', 'handold', 'muni', 'sa0', 'sa1', 'nr2', 'osm', 'lte'].filter((x) => map.getLayer(x));
+    const l = ['guess', 'mine', 'user', 'hand', 'handold', 'muni', 'sa0', 'sa1', 'nr2', 'osm', 'lte'].filter((x) => map.getLayer(x));
     map.getCanvas().style.cursor = l.length && map.queryRenderedFeatures(e.point, { layers: l }).length ? 'pointer' : '';
   });
 } else {
