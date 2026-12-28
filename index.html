@@ -854,7 +854,7 @@ function addMine(raw, x, lon, lat, power, acc) {
   if (ready) { const b = el('button', '地図で見る', 'act'); b.type = 'button'; b.addEventListener('click', () => showGroup(groups().find((k) => k.n === x.v && k.cid === cid) || g)); box.append(b); }
   recordBox(box, m.v, x);
 }
-function dropMine(list) { state.mine = state.mine.filter((y) => !list.includes(y)); saveMine(); $('res').replaceChildren(); drawMine(); }
+function dropMine(list) { state.mine = state.mine.filter((y) => !list.includes(y)); saveMine(); $('res').replaceChildren(); drawMine(); document.querySelector('.leaflet-popup-close-button')?.click(); }
 function drawMine() {
   grouped = null;
   const gs = groups();
