@@ -40,11 +40,33 @@ def assign(lon,lat,strict=False):
     for i in np.where(res==0)[0]:
         d=((V[:,0]-xy[i,0])*math.cos(math.radians(xy[i,1])))**2+(V[:,1]-xy[i,1])**2; j=d.argmin(); res[i]=0 if strict and d[j]>0.05**2 else L[j]
     return res
+# ---------- carrier check ----------
+# Some phones filed a cell under another carrier's network code. Cells sharing an area number (TAC) nearby nearly always belong to one carrier
+# (leave-one-out agreement above 99.8 %), so a cell that disagrees with its neighbours is given the neighbours' carrier.
+def carrier_votes(d):
+    """d: one row per (net,area,cell). Returns area,cell -> number of carriers recorded, neighbour majority, votes, share."""
+    q=d.sort_values('samples',ascending=False); b=q.drop_duplicates(['area','cell'])[['area','cell','lon','lat','c']].copy()
+    k=d.groupby(['area','cell']).c.nunique().rename('k').reset_index(); b=b.merge(k,on=['area','cell'])
+    b['gx']=np.floor(b.lon/.5).astype(int); b['gy']=np.floor(b.lat/.5).astype(int)
+    v=b[b.k==1].groupby(['area','gx','gy','c']).size().rename('n').reset_index()
+    V=pd.concat([v.assign(gx=v.gx+i,gy=v.gy+j) for i in (-1,0,1) for j in (-1,0,1)]).groupby(['area','gx','gy','c']).n.sum().unstack(fill_value=0).reindex(columns=range(4),fill_value=0)
+    M=b[['area','gx','gy']].join(V,on=['area','gx','gy'])[[0,1,2,3]].fillna(0).values.astype(float)
+    i=np.where(b.k==1)[0]; M[i,b.c.values[i]]-=1
+    b['tot']=M.sum(1); b['mj']=M.argmax(1); b['sh']=M.max(1)/np.maximum(b.tot,1)
+    return b[['area','cell','k','tot','mj','sh']]
+def fix_carrier(d,w):
+    """d: one row per (area,cell) with c and samples. Changes c where the neighbours are clear."""
+    d=d.merge(w,on=['area','cell'],how='left')
+    m=(d.mj!=d.c)&(((d.k>1)&(d.tot>=5)&(d.sh>=.8))|((d.k==1)&(d.tot>=20)&(d.sh>=.95)&(d.samples<20)))
+    d['moved']=m; d.loc[m,'c']=d.mj[m].astype(int)
+    return d.drop(columns=['k','tot','mj','sh'])
 # ---------- NR ----------
 n=a[(a.radio=='NR')&a.c.notna()].copy(); n['c']=n.c.astype(int)
 fam=np.where((n.area>=0x510000)&(n.area<0x5A0000),0,np.where((n.area>=0x200000)&(n.area<0x210000),1,np.where((n.area>1)&(n.area<65536),2,-1)))
 n['fam']=fam; n['ok']=(n.fam==n.c)
-n=n.sort_values(['ok','samples'],ascending=False).drop_duplicates(['area','cell'])
+w=carrier_votes(n)
+n=fix_carrier(n.sort_values(['ok','samples'],ascending=False).drop_duplicates(['area','cell']),w)
+n.loc[n.moved,'net']=n.c.map({0:10,1:54,2:20,3:11}); n['ok']=(n.fam==n.c); stats['nr_carrier_fixed']=int(n.moved.sum())
 big=n.cell>=2**28
 tier=np.full(len(n),2)
 tier[(n.ok&big&(n.net.isin([10,54]))).values]=0
@@ -58,7 +80,8 @@ day=lambda s:(s//86400).astype(int)
 nr={'count':len(n),'lon':[round(x*1e5) for x in n.lon],'lat':[round(x*1e5) for x in n.lat],'c':n.c.tolist(),'t':n.t.tolist(),'mnc':n.net.tolist(),'tac':n.area.tolist(),'nci':n.cell.tolist(),'s':n.samples.tolist(),'r':n.range.tolist(),'u':day(n.updated).tolist(),'p':n.p.tolist()}
 # ---------- LTE ----------
 l=a[(a.radio=='LTE')&a.c.notna()].copy(); l['c']=l.c.astype(int)
-l=l.sort_values('samples',ascending=False).drop_duplicates(['area','cell'])
+w=carrier_votes(l)
+l=fix_carrier(l.sort_values('samples',ascending=False).drop_duplicates(['area','cell']),w); stats['lte_carrier_fixed']=int(l.moved.sum())
 l=l[(l.cell>=256)&(l.cell<2**28)]; stats['lte_cells']=int(len(l))
 l['enb']=l.cell//256
 rows=[]
@@ -85,6 +108,21 @@ stats['lte_prefectures']=[int((L.p==i).sum()) for i in range(1,48)]
 os.makedirs(OUT+'/enb',exist_ok=True)
 for k,q in L.groupby(L.e%100):
     J({**lic,'changes':'Japan LTE rows grouped by eNodeB ID within about 3 km; duplicates and satellite networks removed','fields':['eNB ID','carrier','lon*1e5','lat*1e5','last seen (days since 1970-01-01)','prefecture','cell parts (2 hex digits each)'],'items':[[int(e),int(c),round(x*1e5),round(y*1e5),int(u),int(p),h] for e,c,x,y,u,p,h in zip(q.e,q.c,q.lon,q.lat,q.u,q.p,q.h)]},f'enb/{k}.json')
+# ---------- area numbers (TAC) ----------
+T=[]
+for gen,d in ((5,n),(4,l)):
+    for (c,t),g in d.groupby(['c','area']):
+        if t<=1 or t in (65534,65535): continue
+        X=g[['lon','lat']].values
+        while len(X):
+            o=np.median(X,axis=0)
+            f=lambda o:np.hypot((X[:,0]-o[0])*math.cos(math.radians(o[1]))*111.32,(X[:,1]-o[1])*110.95)
+            o=X[f(o).argmin()]; q=f(o); m=q<60; Y=X[m]; o=np.median(Y,axis=0); q=np.sort(np.hypot((Y[:,0]-o[0])*math.cos(math.radians(o[1]))*111.32,(Y[:,1]-o[1])*110.95))
+            if len(Y)>=3 or gen==5: T.append([int(t),gen,int(c),len(Y),round(o[0]*1000),round(o[1]*1000),int(math.ceil(q[int((len(q)-1)*.9)]))])
+            X=X[~m]
+pt=np.array([[t[4]/1000,t[5]/1000] for t in T]); P_=assign(pt[:,0],pt[:,1])
+T=sorted([t+[int(p)] for t,p in zip(T,P_)],key=lambda t:(t[0],-t[3])); stats['tac_areas']=len(T)
+J({**lic,'changes':'Area numbers (TAC) summarised from the Japan rows: cells of one TAC within 60 km form one entry','fields':['TAC','generation','carrier','cells','lon*1e3','lat*1e3','radius in km that holds 90 % of the cells','prefecture'],'items':T},'tac.json')
 # ---------- prefecture summary ----------
 P=[]
 for k,name,rs in pref:

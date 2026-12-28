@@ -61,6 +61,14 @@ details{border-top:1px solid var(--line)}
 summary{min-height:44px;padding:11px 2px;font-weight:600;cursor:pointer}
 #hOnly{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--fg);font:inherit;font-size:16px;padding:0 10px;margin:4px 0 8px}
 .it a{color:var(--accent)}
+#fFind{flex-wrap:wrap}
+#q{flex:1 1 100%}
+#qt{flex:1;min-width:0;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--fg);font:inherit;font-size:16px;padding:0 12px}
+#res h3{margin:14px 0 2px}
+.res .ex{display:block;padding:10px 2px;min-height:44px;color:inherit;text-decoration:none}
+.res .ex b{color:var(--accent)}
+.lk{border:0;background:none;color:var(--accent);font:inherit;text-align:left;padding:6px 0;min-height:32px}
+#mPref{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--fg);font:inherit;font-size:16px;padding:0 10px;margin:4px 0 8px}
 #msg{margin:8px 0 0;font-size:13px;color:var(--sub)}
 #msg:empty{display:none}
 dialog{border:0;border-radius:16px;padding:0;background:var(--bg);color:var(--fg);width:min(640px,calc(100vw - 24px));max-height:min(84vh,84dvh);box-shadow:var(--shadow)}
@@ -112,6 +120,7 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 <label class="row"><input type="checkbox" data-l="osm"><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.5 15.5 15h-13z" fill="currentColor"/></svg><b>鉄塔・アンテナ(OSM)</b><small id="n4"></small></label>
 <label class="row"><input type="checkbox" data-l="hand" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5 16.5 9 9 16.5 1.5 9z" fill="currentColor"/></svg><b>公開ページで見つけた局(関東)</b><small id="n6"></small></label>
 <label class="row"><input type="checkbox" data-l="handold"><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5 16.5 9 9 16.5 1.5 9z" fill="currentColor" fill-opacity=".4"/></svg><b>同じく、終了・予定の局</b><small id="n7"></small></label>
+<label class="row"><input type="checkbox" data-l="muni" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="5" width="16" height="8" rx="4" fill="#134e4a" stroke="currentColor"/></svg><b>市区町村ごとのn77の局数(関東)</b><small id="n8"></small></label>
 <label class="row" id="rMine" hidden><input type="checkbox" data-l="mine" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.5" fill="#16a34a" stroke="currentColor" stroke-width="2"/></svg><b>自分で登録したセル</b><small id="n5"></small></label>
 </fieldset>
 <fieldset id="cars"><legend>事業者</legend><div class="chips">
@@ -122,6 +131,8 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 </div></fieldset>
 <div class="tools">
 <select id="pref" aria-label="都道府県へ移動"><option value="">都道府県へ移動</option></select>
+<button type="button" id="bLinks" style="grid-column:1/-1">見ている場所をほかの地図で開く</button>
+<button type="button" id="bMuni" style="grid-column:1/-1">n77の局数(市区町村別)</button>
 <button type="button" id="bHand" style="grid-column:1/-1">公開ページで見つけた局の一覧</button>
 <button type="button" id="bOff">公式のSA局数</button>
 <button type="button" id="bAbout">データについて</button>
@@ -131,8 +142,8 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 </section>
 
 <dialog id="dFind" aria-labelledby="tFind"><div class="dh"><h2 id="tFind">番号で探す</h2><button type="button" data-close>閉じる</button></div><div class="db">
-<form id="fFind"><input id="q" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="セル番号または局番号" placeholder="セル番号・局番号"><button type="submit">探す</button></form>
-<p class="hint">5Gのセル番号(NCI)、4Gのセル番号(ECI)、局番号(gNB、eNB)、エリア番号(TAC)を、10進でも16進でも入れられます。「局番号-セル」の形も使えます。入れた番号はどこにも送りません。</p>
+<form id="fFind"><input id="q" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="セル番号または局番号" placeholder="セル番号・局番号"><input id="qt" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="エリア番号(TAC)、なくてもよい" placeholder="エリア番号 TAC(任意)"><button type="submit">探す</button></form>
+<p class="hint">5Gのセル番号(NCI)、4Gのセル番号(ECI)、局番号(gNB、eNB)、エリア番号(TAC)を、10進でも16進でも入れられます。「局番号-セル」の形も使えます。端末の画面に「440 会社番号 TAC セル番号」と並んでいるときは、そのまま貼れます。入れた番号はどこにも送りません。</p>
 <div id="res" role="status"></div>
 <div id="mineBox"></div>
 </div></dialog>
@@ -141,6 +152,19 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 <p>国や自治体の資料、通信会社の発表、記事などを1ページずつ読んで集めた、関東の<span id="hTotal"></span>件です。市区町村か施設名までしか分からない局は、地図には出さずここにだけ載せています。</p>
 <select id="hOnly" aria-label="絞り込み"><option value="">すべて</option><option value="sa">SA対応と書かれている局</option><option value="car">携帯会社の5G(共用を含む)</option><option value="area">地図に出していない局</option></select>
 <div id="handList"></div>
+</div></dialog>
+
+<dialog id="dLinks" aria-labelledby="tLinks"><div class="dh"><h2 id="tLinks">ほかの地図で開く</h2><button type="button" data-close>閉じる</button></div><div class="db">
+<p>データの転載が禁止されている地図も、ここから直接開けます。押すと、いま地図の中心にある場所の緯度と経度が、開いた先のサイトに伝わります。</p>
+<div id="linkList"></div>
+</div></dialog>
+
+<dialog id="dMuni" aria-labelledby="tMuni"><div class="dh"><h2 id="tMuni">n77の局数(関東)</h2><button type="button" data-close>閉じる</button></div><div class="db">
+<p>総務省が公開している免許情報で、3.6〜4.1GHz帯(n77の範囲。n78を含む)の免許を市区町村ごとに数えたものです。2026年12月26日時点。公開されているのは市区町村までで、番地やセル番号は載っていません。</p>
+<select id="mPref" aria-label="都道府県"></select>
+<div id="muniList"></div>
+<p class="hint">免許の数なので、実際の局の数とは少し違うことがあります。SAかどうかは分かりません。n41や700〜900MHz帯などは、まとめて受ける免許のため、この数に入りません。auは全体からほかの3社を引いた数です。さいたま市大宮区、港区、多摩市、横浜市戸塚区は、1社だけ数千局以上の免許があり、ほかの地域の分をまとめた登録とみて(推測)、その会社を除いた数に+を付けています。</p>
+<p class="hint">このサービスは、総務省 電波利用ポータルのWeb-API 機能を利用して取得した情報をもとに作成しているが、サービスの内容は総務省によって保証されたものではない</p>
 </div></dialog>
 
 <dialog id="dOff" aria-labelledby="tOff"><div class="dh"><h2 id="tOff">公式のSA局数(2026年3月末)</h2><button type="button" data-close>閉じる</button></div><div class="db">
@@ -156,7 +180,7 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 <p>5Gと4Gの点は、スマホの観測記録から計算された推定位置です。測量された鉄塔の場所ではなく、数百mから数kmずれることがあります。5Gは1点が1セルで、1つの基地局に複数のセルがあります。</p>
 <p>点がない場所は、電波がないのではなく、記録した人がいないだけのことが多いです。福岡、広島、愛知は多く、青森、高知、宮崎は5Gの記録が0件です。</p>
 <h3>公開ページで見つけた局(ひし形)</h3>
-<p>国、自治体、通信会社、記事などのページに書かれた場所を、1件ずつ読んで載せたものです。関東だけで、全部の局ではありません。塗りつぶしは番地か建物まで、白抜きは町名や駅の付近までしか分からない局です。白抜きの点は、局の実際の場所ではありません。</p>
+<p>国、自治体、通信会社、記事などのページに書かれた場所を、1件ずつ読んで載せたものです。関東だけで、全部の局ではありません。遺跡調査の記録などから拾った局は、建てる前の記録しかないものが多く、そのことを1件ごとに書いています。塗りつぶしは番地か建物まで、白抜きは町名や駅の付近までしか分からない局です。白抜きの点は、局の実際の場所ではありません。</p>
 <p>SAは、ページにそう書かれているときだけ「対応」としています。セル番号はどのページにも書かれていないので、番号の検索には出ません。ローカル5Gは企業や自治体の専用網で、普通のスマホはつながりません。</p>
 <h3>SAの見分け方</h3>
 <ul>
@@ -169,6 +193,7 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 <ul>
 <li><b>記録がない:</b> いちばん多い理由です。地図にあるのは、だれかがアプリで記録して送ったセルだけです。</li>
 <li><b>4Gの番号を見ている:</b> 5Gと表示されていても、NSAのときに端末が出すセル番号は4G側のことがあります。その番号は4Gの層にあります。</li>
+<li><b>近くの手がかりを使う:</b> 同じ局の別セルか、同じエリア番号(TAC)のセルがあれば、検索でだいたいの範囲が分かります。</li>
 <li><b>別の種類の番号:</b> PCI(0〜1007)は使い回される番号なので、場所は決まりません。</li>
 </ul>
 <p>5Gのセル番号は、前半が局番号(gNB)、後半がその局の中のセル番号です。前半の長さは事業者が決め、公表されていません。このサイトは24ビットと仮定して局番号を出しています。</p>
@@ -178,10 +203,11 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 <p id="fmsg" role="status"></p>
 <h3>出典とライセンス</h3>
 <ul>
-<li>5G・4Gセル: Cell tower data from <a href="https://opencellid.org" target="_blank" rel="noopener">OpenCellID</a>, licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. 2026年10月3日から12月19日までの5つの版の再配布データ(<a href="https://huggingface.co/datasets/yuiseki/opencellid" target="_blank" rel="noopener">yuiseki/opencellid</a>、<a href="https://github.com/NorthveilSystems/treadstone-celldata" target="_blank" rel="noopener">treadstone-celldata</a>、<a href="https://github.com/devvratkalia/opencellid-mcc-packs" target="_blank" rel="noopener">opencellid-mcc-packs</a>)を合わせて日本の分を抜き出し、重複、3G、衛星通信を除いて分類しました。加工後のデータも同じライセンスです。</li>
+<li>5G・4Gセル: Cell tower data from <a href="https://opencellid.org" target="_blank" rel="noopener">OpenCellID</a>, licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. 2026年10月3日から12月19日までの5つの版の再配布データ(<a href="https://huggingface.co/datasets/yuiseki/opencellid" target="_blank" rel="noopener">yuiseki/opencellid</a>、<a href="https://github.com/NorthveilSystems/treadstone-celldata" target="_blank" rel="noopener">treadstone-celldata</a>、<a href="https://github.com/devvratkalia/opencellid-mcc-packs" target="_blank" rel="noopener">opencellid-mcc-packs</a>)を合わせて日本の分を抜き出し、重複、3G、衛星通信を除いて分類しました。会社の表示が同じ局の中で食い違うセルは、同じ局や近くの同じエリア番号のセルに合わせて直しました。加工後のデータも同じライセンスです。</li>
 <li>鉄塔・アンテナ: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>、ODbL 1.0。2026年12月21日版から抽出。加工後のデータも同じライセンスです。</li>
 <li>公開ページで見つけた局: 出典は1件ごとに載せています。内容は要点を書き直したものです。位置は国土地理院の住所検索で求めたものが中心です。</li>
 <li>背景地図: <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>(淡色地図)に点を重ねて表示。Shoreline data is derived from: United States. National Imagery and Mapping Agency. "Vector Map Level 0 (VMAP0)." Bethesda, MD: Denver, CO: The Agency; USGS Information Services, 1997.</li>
+<li>n77の局数: 総務省 電波利用ポータル(無線局等情報検索)のWeb-APIで取得した情報を集計して作成。サービスの内容は総務省によって保証されたものではありません。市区町村の目印の位置は「国土数値情報(行政区域データ)」(国土交通省)を加工して作成。</li>
 <li>都道府県の範囲: Natural Earth(パブリックドメイン)</li>
 <li>地図の表示: MapLibre GL JS(BSD-3-Clause)</li>
 </ul>
@@ -206,7 +232,7 @@ const LTE_ZOOM = 9;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Number(n).toLocaleString('ja-JP');
 const dark = matchMedia('(prefers-color-scheme: dark)');
-const state = { nr: null, stats: null, osm: null, lteTiles: new Map(), lteBusy: 0, userCount: 0, mine: [], hand: null };
+const state = { nr: null, stats: null, osm: null, lteTiles: new Map(), lteBusy: 0, userCount: 0, mine: [], hand: null, muni: null };
 
 let map = null, ready = false;
 try {
@@ -273,7 +299,7 @@ function triangle(color) {
 
 function addLayers() {
   const radius = ['interpolate', ['linear'], ['zoom'], 4, 1.8, 8, 3.2, 12, 6, 16, 9];
-  ['osm', 'lte', 'nr', 'user', 'mine', 'hit', 'hand'].forEach((s) => map.addSource(s, { type: 'geojson', data: EMPTY, tolerance: 0 }));
+  ['osm', 'lte', 'nr', 'user', 'mine', 'hit', 'hand', 'muni', 'area'].forEach((s) => map.addSource(s, { type: 'geojson', data: EMPTY, tolerance: 0 }));
   map.addImage('tri-m', triangle('#0f766e'), { pixelRatio: 2 });
   map.addImage('tri-o', triangle('#64748b'), { pixelRatio: 2 });
   map.addLayer({ id: 'lte', type: 'circle', source: 'lte', minzoom: LTE_ZOOM, paint: { 'circle-color': colorExpr, 'circle-opacity': 0.75, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 1.5, 13, 3.5, 16, 5] } });
@@ -286,6 +312,9 @@ function addLayers() {
   map.addLayer({ id: 'handold', type: 'symbol', source: 'hand', filter: ['==', ['get', 'old'], 1], layout: handLayout, paint: { 'icon-opacity': 0.55 } });
   map.addLayer({ id: 'hand', type: 'symbol', source: 'hand', filter: ['==', ['get', 'old'], 0], layout: handLayout });
   map.addLayer({ id: 'user', type: 'circle', source: 'user', paint: { 'circle-color': colorExpr, 'circle-radius': radius, 'circle-stroke-color': '#111', 'circle-stroke-width': 1.5 } });
+  map.addLayer({ id: 'muni', type: 'symbol', source: 'muni', minzoom: 7, maxzoom: 12.5, layout: { 'icon-image': ['get', 'ic'], 'symbol-sort-key': ['get', 'k'], 'icon-padding': 4 } });
+  map.addLayer({ id: 'areaf', type: 'fill', source: 'area', paint: { 'fill-color': '#e11d48', 'fill-opacity': 0.08 } });
+  map.addLayer({ id: 'area', type: 'line', source: 'area', paint: { 'line-color': '#e11d48', 'line-width': 2.5 } });
   map.addLayer({ id: 'mine', type: 'circle', source: 'mine', paint: { 'circle-color': '#16a34a', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 4, 12, 8, 16, 11], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
   map.addLayer({ id: 'hit', type: 'circle', source: 'hit', paint: { 'circle-opacity': 0, 'circle-radius': 18, 'circle-stroke-color': '#e11d48', 'circle-stroke-width': 4 } });
 }
@@ -306,6 +335,7 @@ function apply() {
     map.setLayoutProperty(x[0], 'visibility', checked(x[0]) ? 'visible' : 'none');
     map.setFilter(x[0], ['all', ['==', ['get', 'old'], x[1]], ['any', inC, ['==', ['get', 'c'], 9]]]);
   });
+  map.setLayoutProperty('muni', 'visibility', checked('muni') ? 'visible' : 'none');
   map.setLayoutProperty('mine', 'visibility', checked('mine') ? 'visible' : 'none');
   refresh();
 }
@@ -377,6 +407,7 @@ function describe(f) {
   const p = f.properties, id = f.layer.id;
   if (id === 'lte') return item('4G ' + CAR[p.c], COL[p.c], [['局番号', 'eNB ' + p.e + ' (16進 ' + hex(p.e) + ')'], ['記録', p.n + 'セル'], ['最終観測', dayText(p.u)], ['位置', '推定']]);
   if (id === 'osm') return item(['携帯の基地局', '通信塔・アンテナ(用途不明)'][p.k], p.k ? '#64748b' : '#0f766e', [['運営', p.o], ['方式', p.g], ['高さ', p.h ? p.h + ' m' : ''], ['出典', 'OpenStreetMap']]);
+  if (id === 'muni') return muniItem(state.muni[p.i]);
   if (id === 'hand' || id === 'handold') return handItem(state.hand[p.i]);
   if (id === 'mine') return item('自分で登録したセル', '#16a34a', [['番号', p.v], ['メモ', p.memo], ['登録日', p.d], ['位置', '登録したときの場所']]);
   if (id === 'user') return item(p.title, p.c < 4 ? COL[p.c] : '#4b5563', [['詳細', p.info], ['出典', '自分のファイル']]);
@@ -384,7 +415,7 @@ function describe(f) {
 }
 function click(e) {
   if (!ready) return;
-  const r = 12, layers = ['mine', 'user', 'hand', 'handold', 'sa0', 'sa1', 'nr2', 'osm', 'lte'].filter((l) => map.getLayoutProperty(l, 'visibility') !== 'none');
+  const r = 12, layers = ['mine', 'user', 'hand', 'handold', 'muni', 'sa0', 'sa1', 'nr2', 'osm', 'lte'].filter((l) => map.getLayoutProperty(l, 'visibility') !== 'none');
   const seen = new Set();
   const fs = map.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], { layers: layers }).filter((f) => {
     const k = f.layer.id + JSON.stringify(f.properties);
@@ -502,6 +533,22 @@ function nrProps(i) {
   const d = state.nr;
   return { c: d.c[i], t: d.t[i], nci: d.nci[i], tac: d.tac[i], mnc: d.mnc[i], s: d.s[i], u: d.u[i] };
 }
+// Field-test screens give several numbers at once ("440 54 <TAC> <NCI>", "TAC: … Cell ID: …"): split them first.
+function readFields(raw) {
+  const s = raw.normalize('NFKC').replace(/[‐-―−ー]/g, '-').trim(), num = '((?:0x)?[0-9a-f]+)', g = (re) => { const m = s.match(re); return m ? m[1] : null; };
+  const tac = g(new RegExp('tac\\s*(?:\\([^)]*\\))?\\s*[:=#-]?\\s*' + num + '(?![0-9a-z])', 'i'));
+  const cell = g(new RegExp('(?:nr-?cgi|ncgi|nci|ecgi|eci|cell\\s*id(?:entity)?|cid)\\s*(?:\\([^)]*\\))?\\s*[:=#-]?\\s*((?:44[01][ -]?\\d\\d[ -])?(?:0x)?[0-9a-f]+(?:[-/][0-9a-f]+)?)(?![0-9a-z])', 'i'));
+  if (cell) return { id: cell.replace(/^44[01][ -]?(\d\d)[ -]/, '440-$1-'), tac: tac };
+  const w = s.split(/[\s,;|]+/).filter(Boolean);
+  if (w.length > 1 && w.every((x) => /^\d+$/.test(x)) && !(w[0].length < 4 && !/^44[01]$/.test(w[0]) && w.slice(1).every((x) => x.length === 3))) {
+    let mnc = '';
+    if (/^44[01]$/.test(w[0]) && /^\d\d$/.test(w[1])) mnc = w.splice(0, 2)[1]; else if (/^44[01]\d\d$/.test(w[0])) mnc = w.splice(0, 1)[0].slice(3);
+    const p = mnc ? '440-' + mnc + '-' : '';
+    if (w.length === 1) return { id: p + w[0], tac: null };
+    if (w.length === 2) { const a = w.slice().sort((x, y) => x - y); if (a[1] >= 1048576 && a[0] < 16777216) return { id: p + a[1], tac: a[0] }; }
+  }
+  return { id: raw, tac: null };
+}
 // Turns what was typed into candidate numbers: [{v, base, pair}], decimal first.
 function readId(raw) {
   let t = raw.normalize('NFKC').trim().toLowerCase().replace(/[‐-―−ー]/g, '-').replace(/[,\s_]/g, '');
@@ -593,13 +640,13 @@ function turnOn(layer, c) {
   if (k) k.checked = true;
   apply();
 }
-function show(lon, lat, layer, props) {
+function show(lon, lat, layer, props, zoom) {
   if (!ready) return;
   document.querySelectorAll('dialog[open]').forEach((d) => d.close());
   if (innerWidth < 720 && !$('panel').classList.contains('closed')) $('head').click();
   turnOn(layer, props.c < 4 ? props.c : null);
   map.getSource('hit').setData({ type: 'FeatureCollection', features: [point(lon, lat, {})] });
-  map.jumpTo({ center: [lon, lat], zoom: 14 });
+  map.jumpTo({ center: [lon, lat], zoom: zoom || 14 });
   const box = el('div'); box.append(describe({ properties: props, layer: { id: layer } }));
   const pop = new maplibregl.Popup({ maxWidth: '290px', offset: 20 }).setLngLat([lon, lat]).setDOMContent(box).addTo(map);
   pop.on('close', () => map.getSource('hit').setData(EMPTY));
@@ -611,67 +658,97 @@ function nrRows(ul, idx, label) {
     () => show(d.lon[i] / 1e5, d.lat[i] / 1e5, ['sa0', 'sa1', 'nr2'][d.t[i]], nrProps(i)))));
   if (idx.length > 30) ul.append(el('li', 'ほか' + fmt(idx.length - 30) + '件', 'hint'));
 }
-async function search(raw) {
+let tacP = null;
+function loadTac() { if (!tacP) { tacP = getJSON('data/tac.json'); tacP.catch(() => { tacP = null; }); } return tacP; }
+const oneNum = (x) => { const t = x.normalize('NFKC').trim().toLowerCase().replace(/^tac\s*[:=#-]*\s*/, '').replace(/[,\s]/g, ''); return /^\d+$/.test(t) ? Number(t) : /^(0x)?[0-9a-f]+h?$/.test(t) ? parseInt(t.replace(/^0x/, ''), 16) : null; };
+function ring(lon, lat, km) {
+  const r = [];
+  for (let i = 0; i <= 64; i++) { const a = i / 32 * Math.PI; r.push([lon + Math.cos(a) * km / (111.32 * Math.cos(lat * Math.PI / 180)), lat + Math.sin(a) * km / 110.57]); }
+  return r;
+}
+function showArea(lon, lat, km) {
+  if (!ready) return;
+  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+  if (innerWidth < 720 && !$('panel').classList.contains('closed')) $('head').click();
+  const r = ring(lon, lat, Math.max(km, .5)), f = (g) => ({ type: 'Feature', properties: {}, geometry: g });
+  map.getSource('area').setData({ type: 'FeatureCollection', features: [f({ type: 'Polygon', coordinates: [r] })] });
+  map.fitBounds([[r[32][0], r[48][1]], [r[0][0], r[16][1]]], { padding: 50, maxZoom: 14, duration: 600 });
+}
+async function tacRows(v, c, first) {
+  const d = await loadTac();
+  return d.items.filter((x) => x[0] === v && (c == null || x[2] === c)).sort((a, b) => (b[1] === first) - (a[1] === first) || b[3] - a[3])
+    .map((x) => resultRow(x[1] + 'G ' + CAR[x[2]] + ' ' + prefName(x[7]) + (first && x[1] !== first ? '(' + x[1] + 'Gの同じ番号)' : ''),
+      '記録 ' + fmt(x[3]) + 'セル / ' + (x[3] > 1 ? 'ほとんどが半径約' + fmt(Math.max(1, x[6])) + 'kmの円の中' : '1セルだけの記録'), () => showArea(x[4] / 1e3, x[5] / 1e3, x[6])));
+}
+async function search(raw, tacRaw) {
   const box = $('res'); box.replaceChildren();
-  const q = readId(raw);
-  if (!q.list.length) { box.append(el('p', raw.trim() ? '番号として読めませんでした。数字か、16進の英数字で入れてください。' : '番号を入れてください。')); return; }
+  if (map && ready) map.getSource('area').setData(EMPTY);
+  const fields = readFields(raw), q = readId(fields.id), typed = (tacRaw || '').trim(), tac = typed ? oneNum(typed) : fields.tac != null ? oneNum(fields.tac) : null;
+  if (typed && tac === null) { box.append(el('p', 'エリア番号を読めませんでした。数字か、16進の英数字で入れてください。')); return; }
+  if (!q.list.length && (raw.trim() || tac === null)) { box.append(el('p', raw.trim() ? '番号として読めませんでした。数字か、16進の英数字で入れてください。' : '番号を入れてください。')); return; }
   box.append(el('p', '探しています'));
   try { await data; } catch (e) { box.replaceChildren(el('p', 'データを読み込めませんでした。通信を確かめて、もう一度探してください。')); return; }
-  const c = q.mnc != null && MNC[q.mnc] !== undefined ? MNC[q.mnc] : null;
+  const c = q.mnc != null && MNC[q.mnc] !== undefined ? MNC[q.mnc] : null, x0 = q.list[0], areaOnly = !x0 || q.tac;
   // rank 0: this cell, 1: this station, 2: another cell of the same station, 3: weaker readings
   let rows = [], failed = false;
-  for (const x of q.list) {
-    const tag = x.base === 16 && q.list[0].base === 10 ? '(16進として)' : '', part = [];
+  if (!areaOnly) for (const x of q.list) {
+    const tag = x.base === 16 && x0.base === 10 ? '(16進として)' : '', part = [];
     const add = (rank, node) => part.push({ rank: rank, node: node });
     const nr = (rank, idx, label) => { const t = el('ul'); nrRows(t, idx, label + tag); Array.from(t.children).forEach((n) => add(rank, n)); };
     const r = findNr(x, c), cell = x.v >= NRMIN || x.cid !== undefined;
-    if (!q.tac) {
-      state.mine.filter((m) => m.n === x.v && (m.cid == null ? undefined : m.cid) === x.cid).forEach((m) => add(0, resultRow('自分で登録したセル' + tag, m.v + ' / ' + m.d, () => show(m.lon, m.lat, 'mine', m))));
-      let l = [];
-      try { l = await findLte(x, c); } catch (e) { failed = true; }
-      nr(0, r.exact, '一致');
-      l.slice(0, 40).forEach((s) => add(s.has ? 0 : s.cid < 0 ? 1 : x.v < 1048576 && x.cid === undefined ? 3 : 2, resultRow((s.has ? '一致' : s.cid < 0 ? '局番号が一致' : '同じ局の別セル') + tag + ': 4G ' + CAR[s.c] + ' ' + prefName(s.p),
-        'eNB ' + s.e + ' / 記録 ' + s.n + 'セル / 最終観測 ' + dayText(s.u), () => show(s.lon, s.lat, 'lte', s))));
-      nr(cell ? 2 : 1, r.same, cell ? '同じ局の別セル(推定)' : '局番号が一致(推定)');
-      nr(2, r.sib, '同じ局の別セル(推定)');
-      nr(3, r.other, '局番号の長さを変えると一致');
-    }
-    if (r.tac.length) add(q.tac ? 1 : 3, resultRow('エリア番号(TAC)が一致' + tag, '5G ' + fmt(r.tac.length) + 'セル。押すと範囲を表示します。', () => {
-      if (!ready) return;
-      const d = state.nr, xs = r.tac.map((i) => d.lon[i] / 1e5), ys = r.tac.map((i) => d.lat[i] / 1e5);
-      $('dFind').close();
-      map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 60, maxZoom: 13, duration: 600 });
-    }));
+    state.mine.filter((m) => m.n === x.v && (m.cid == null ? undefined : m.cid) === x.cid).forEach((m) => add(0, resultRow('自分で登録したセル' + tag, m.v + ' / ' + m.d, () => show(m.lon, m.lat, 'mine', m))));
+    let l = [];
+    try { l = await findLte(x, c); } catch (e) { failed = true; }
+    nr(0, r.exact, '一致');
+    l.slice(0, 40).forEach((s) => add(s.has ? 0 : s.cid < 0 ? 1 : x.v < 1048576 && x.cid === undefined ? 3 : 2, resultRow((s.has ? '一致' : s.cid < 0 ? '局番号が一致' : '同じ局の別セル') + tag + ': 4G ' + CAR[s.c] + ' ' + prefName(s.p),
+      'eNB ' + s.e + ' / 記録 ' + s.n + 'セル / 最終観測 ' + dayText(s.u), () => show(s.lon, s.lat, 'lte', s))));
+    nr(cell ? 2 : 1, r.same, cell ? '同じ局の別セル(推定)' : '局番号が一致(推定)');
+    nr(2, r.sib, '同じ局の別セル(推定)');
+    nr(3, r.other, '局番号の長さを変えると一致');
     // the hex reading of a plain decimal number only counts when it names a recorded cell or station
-    rows = rows.concat(tag ? part.filter((p) => p.rank < 2) : part);
+    rows = rows.concat(tag ? part.filter((p) => p.rank < (part.some((y) => !y.rank) ? 3 : 2)) : part);
     if (rows.some((p) => p.rank < 2)) break;
   }
-  const best = Math.min(9, ...rows.map((p) => p.rank)), hits = best < 2, near = rows.length > 0;
-  const ul = el('ul', '', 'res');
-  rows.filter((p) => best > 1 || p.rank < 3).sort((a, b) => a.rank - b.rank).forEach((p) => ul.append(p.node));
+  const isCell = !areaOnly && (x0.cid !== undefined || x0.v >= NRMIN || (x0.v >= 1048576 && !rows.some((p) => p.rank === 1))), five = isCell && (x0.v >= NRMIN || (x0.cid !== undefined && (x0.v >= 1048576 || x0.cid > 255)));
+  const tacV = tac !== null ? tac : q.list.length && (q.tac || !isCell) ? x0.v : null;
+  let areas = [];
+  if (tacV !== null) { try { areas = await tacRows(tacV, c, isCell ? five ? 5 : 4 : 0); } catch (e) { failed = true; } }
   box.replaceChildren();
-  if (failed) box.append(el('p', '4Gのデータを読み込めませんでした。5Gだけで探しました。'));
-  if (hits) box.append(el('p', best ? '局かエリアが見つかりました。押すと地図で表示します。' : 'このセルが見つかりました。押すと地図で表示します。'));
-  else {
-    box.append(el('p', near ? 'このセルの記録はありませんが、手がかりがあります。' : 'この番号の記録はありませんでした。'));
-    const v = q.list[0].v, why = el('p', v <= 1007 && q.list[0].cid === undefined
-      ? '1007以下の番号はPCIかもしれません。PCIは使い回されるので、場所を探せません。Cell ID(NCI)かgNB IDを入れてください。'
-      : 'まだだれも記録していないセルの可能性が高いです。5G表示でも、NSAのときは4G側の番号が出ることがあります。', 'hint');
-    box.append(why);
+  if (failed) box.append(el('p', '一部のデータを読み込めませんでした。通信を確かめて、もう一度探してください。'));
+  const pick = (r) => rows.filter((p) => p.rank === r).map((p) => p.node), sect = (title, nodes, none, note) => {
+    if (!nodes.length && !none) return;
+    box.append(el('h3', title));
+    if (!nodes.length) { box.append(el('p', none, 'hint')); return; }
+    if (note) box.append(el('p', note, 'hint'));
+    const ul = el('ul', '', 'res'); nodes.slice(0, 40).forEach((n) => ul.append(n)); if (nodes.length > 40) ul.append(el('li', 'ほか' + fmt(nodes.length - 40) + '件', 'hint'));
+    box.append(ul);
+  };
+  const a = pick(0), b1 = pick(1), b2 = pick(2), weak = pick(3);
+  if (!areaOnly) {
+    if (isCell || a.length) sect('このセル', a, '記録なし');
+    sect(isCell ? '同じ局の別セル' : 'この番号の局', b1.concat(b2), isCell ? '記録なし' : a.length ? '' : '記録なし', isCell && b2.length ? '同じ局のセルは、9割が約3kmの中に記録されています。探しているセルもこの近くの可能性が高いです。' : '');
   }
-  if (ul.children.length) box.append(ul);
-  if (best > 0 && !q.tac && q.list[0].v > 1007) {
-    const p = el('p', 'いま自分がつながっているセルなら、この端末だけに登録できます。どこにも送りません。', 'hint');
-    const a = el('button', '現在地で登録', 'act'), b = el('button', '地図の中心で登録', 'act');
-    a.type = b.type = 'button';
-    a.addEventListener('click', () => {
+  if (tacV !== null) sect('同じエリア番号(TAC ' + tacV + ')', areas, areaOnly || tac !== null ? '記録なし' : '', '押すと、その範囲を円で表示します。エリア番号は広い範囲で共通なので、局の場所までは絞れません。');
+  if (!a.length && !b1.length && !b2.length) sect('弱い手がかり', weak, '');
+  if (!areaOnly && !a.length && !b1.length && !b2.length) {
+    if (x0.v <= 1007 && x0.cid === undefined) box.append(el('p', '1007以下の番号はPCIかもしれません。PCIは使い回されるので、場所を探せません。Cell ID(NCI)かgNB IDを入れてください。', 'hint'));
+    else {
+      box.append(el('p', 'まだだれも記録していないセルの可能性が高いです。5G表示でも、NSAのときは4G側の番号が出ることがあります。' + (tac === null ? 'エリア番号(TAC)も入れると、だいたいの範囲が分かることがあります。' : ''), 'hint'));
+      const o = el('button', 'ほかの地図で探す', 'act'); o.type = 'button'; o.addEventListener('click', openLinks); box.append(o);
+    }
+  }
+  if (!areaOnly && !a.length && x0.v > 1007) {
+    const p = el('p', 'いま自分がつながっているセルなら、この端末だけに登録できます。どこにも送りません。', 'hint'), name = fields.id;
+    const g1 = el('button', '現在地で登録', 'act'), g2 = el('button', '地図の中心で登録', 'act');
+    g1.type = g2.type = 'button';
+    g1.addEventListener('click', () => {
       if (!navigator.geolocation) { p.textContent = 'この端末では現在地を取得できません。地図の中心で登録してください。'; return; }
-      p.textContent = '現在地を調べています'; a.disabled = true;
-      navigator.geolocation.getCurrentPosition((g) => addMine(raw, q.list[0], g.coords.longitude, g.coords.latitude),
-        () => { a.disabled = false; p.textContent = '現在地を取得できませんでした。位置情報を許可するか、地図の中心で登録してください。'; }, { enableHighAccuracy: true, timeout: 20000 });
+      p.textContent = '現在地を調べています'; g1.disabled = true;
+      navigator.geolocation.getCurrentPosition((g) => addMine(name, x0, g.coords.longitude, g.coords.latitude),
+        () => { g1.disabled = false; p.textContent = '現在地を取得できませんでした。位置情報を許可するか、地図の中心で登録してください。'; }, { enableHighAccuracy: true, timeout: 20000 });
     });
-    b.addEventListener('click', () => { const m = map.getCenter(); addMine(raw, q.list[0], m.lng, m.lat); });
-    box.append(p, a); if (ready) box.append(b);
+    g2.addEventListener('click', () => { const m = map.getCenter(); addMine(name, x0, m.lng, m.lat); });
+    box.append(p, g1); if (ready) box.append(g2);
   }
 }
 
@@ -711,11 +788,16 @@ function drawMine() {
   }
   if (ready) map.getSource('mine').setData({ type: 'FeatureCollection', features: state.mine.map((m) => point(m.lon, m.lat, m)) });
 }
-$('fFind').addEventListener('submit', (e) => { e.preventDefault(); $('q').blur(); search($('q').value); });
+$('fFind').addEventListener('submit', (e) => { e.preventDefault(); $('q').blur(); $('qt').blur(); search($('q').value, $('qt').value); });
+// A one-line field drops line breaks, which would glue pasted numbers together.
+$('q').addEventListener('paste', (e) => {
+  const t = e.clipboardData && e.clipboardData.getData('text');
+  if (t && /[\r\n]/.test(t)) { e.preventDefault(); $('q').value = t.trim().replace(/[\r\n]+/g, ' '); }
+});
 
 /* ---------- stations read from public pages ---------- */
 const HK = (h) => h.k === 4 ? '中継器(基地局の電波を広げる装置)' : h.k === 2 ? 'ローカル5G(企業や自治体の専用網)' : h.k === 1 ? '複数の会社の共用設備' : h.g === '5G' ? '携帯会社の5G' : h.g === '4G' ? '4Gの局' : '局・鉄塔(4Gか5Gかの記載なし)';
-const HS = ['稼働中(ページの時点)', '終了した実証・臨時', '予定(その後は未確認)', '今の状態は不明'];
+const HS = ['稼働中(ページの時点)', '終了した実証・臨時', '予定(その後は未確認)', '今の状態は不明', '建てる前の調査の記録(その後は未確認)'];
 const HQ = ['番地まで', '建物・施設まで', '付近まで(町名や駅の代表点。数百mずれることがあります)', '市区町村まで(地図には出していません)', '施設の名前だけ(地図には出していません)'];
 const HU = { gov: '国', municipal: '自治体', press: '発表資料', carrier: '通信会社', sharing: '設備共用の会社', news: 'ニュース記事', blog: '個人の記録' };
 const handOp = (h) => h.o < 4 ? CAR[h.o] : h.w || (h.k === 1 ? '会社名の記載なし(共用)' : '記載なし');
@@ -769,13 +851,103 @@ function listHand() {
 }
 getJSON('data/hand.json').then((d) => {
   state.hand = d.items;
-  const now = d.items.filter((h) => h.q < 3 && (h.s === 0 || h.s === 3)).length, old = d.items.filter((h) => h.q < 3 && (h.s === 1 || h.s === 2)).length;
+  const now = d.items.filter((h) => h.q < 3 && h.s !== 1 && h.s !== 2).length, old = d.items.filter((h) => h.q < 3 && (h.s === 1 || h.s === 2)).length;
   $('n6').textContent = fmt(now) + '件'; $('n7').textContent = fmt(old) + '件'; $('hTotal').textContent = fmt(d.items.length);
   drawHand(); listHand();
 }).catch(() => { $('n6').textContent = '読み込めません'; });
 $('bHand').addEventListener('click', () => $('dHand').showModal());
 $('hOnly').addEventListener('change', listHand);
 
+/* ---------- n77 licences per municipality ---------- */
+const muniSum = (r) => r[10] < 0 ? r[5] : r[5] - r[6 + r[10]];
+const muniText = (r) => r[10] < 0 ? fmt(r[5]) : '約' + fmt(muniSum(r)) + '+';
+function pill(text) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), F = '600 24px system-ui, sans-serif';
+  g.font = F; const w = Math.ceil((g.measureText(text) || {}).width || text.length * 14) + 24, h = 40;
+  c.width = w; c.height = h;
+  g.beginPath(); g.moveTo(20, 3); g.lineTo(w - 20, 3); g.arc(w - 20, 20, 17, -Math.PI / 2, Math.PI / 2); g.lineTo(20, 37); g.arc(20, 20, 17, Math.PI / 2, Math.PI * 1.5); g.closePath();
+  g.fillStyle = '#134e4a'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+  g.font = F; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, 21);
+  return g.getImageData(0, 0, w, h);
+}
+function muniItem(r) {
+  const big = r[10] >= 0, by = r[6] < 0 ? '' : [0, 1, 2, 3].map((c) => big && c === r[10] ? CAR[c] + ' ' + fmt(r[6 + c]) + '(下の注意)' : CAR[c] + ' ' + fmt(r[6 + c])).join('、');
+  return item(prefName(r[1]) + ' ' + r[2] + 'のn77', '#134e4a', [['免許の数', fmt(r[5]) + '局'], ['会社別', by],
+    ['注意', big ? CAR[r[10]] + 'の分は、ほかの地域の局をまとめて登録した免許を含むとみられます(推測)。残りの3社は合わせて' + fmt(muniSum(r)) + '局です。' : ''],
+    ['位置', '市区町村の中ほどに置いた目印です。局の場所ではありません。'], ['時点', '2026年12月26日の免許情報']]);
+}
+function drawMuni() {
+  if (!ready || !state.muni) return;
+  const f = state.muni.filter((r) => r[5] > 0).map((r) => {
+    const t = muniText(r);
+    if (!map.hasImage('m' + t)) map.addImage('m' + t, pill(t), { pixelRatio: 2 });
+    return point(r[3], r[4], { i: state.muni.indexOf(r), ic: 'm' + t, c: 9, k: -muniSum(r) });
+  });
+  map.getSource('muni').setData({ type: 'FeatureCollection', features: f });
+}
+function listMuni() {
+  const box = $('muniList'), p = Number($('mPref').value); box.textContent = '';
+  if (!state.muni) return;
+  const rows = state.muni.filter((r) => r[1] === p), sum = rows.reduce((a, r) => a + muniSum(r), 0), odd = rows.filter((r) => r[10] >= 0);
+  box.append(el('p', prefName(p) + 'の合計 ' + (odd.length ? '約' : '') + fmt(sum) + '局' + (odd.length ? '(' + odd.map((r) => r[2] + 'の' + CAR[r[10]]).join('、') + 'を除く)' : '')));
+  const split = rows.some((r) => r[6] >= 0 && r[10] < 0) && rows.every((r) => r[6] >= 0), wrap = el('div', '', 'tw'), t = el('table'), h = el('tr'), b = el('tbody'), hd = el('thead');
+  ['市区町村', '合計'].concat(split ? ['ドコモ', 'au', 'SB', '楽天'] : []).forEach((x) => h.append(el('th', x)));
+  hd.append(h); t.append(hd, b); wrap.append(t);
+  rows.slice().sort((a, z) => muniSum(z) - muniSum(a)).forEach((r) => {
+    const tr = el('tr'), n = el('td'), go = el('button', r[2], 'lk'); go.type = 'button';
+    go.addEventListener('click', () => show(r[3], r[4], 'muni', { i: state.muni.indexOf(r), c: 9 }, 11));
+    n.append(go); tr.append(n, el('td', muniText(r)));
+    if (split) [6, 7, 8, 9].forEach((k) => tr.append(el('td', fmt(r[k]))));
+    b.append(tr);
+  });
+  box.append(wrap);
+}
+$('mPref').addEventListener('change', listMuni);
+$('bMuni').addEventListener('click', () => $('dMuni').showModal());
+
+/* ---------- the same place on other sites' own maps ---------- */
+const ROMAJI = 'hokkaido aomori iwate miyagi akita yamagata fukushima ibaraki tochigi gunma saitama chiba tokyo kanagawa niigata toyama ishikawa fukui yamanashi nagano gifu shizuoka aichi mie shiga kyoto osaka hyogo nara wakayama tottori shimane okayama hiroshima yamaguchi tokushima kagawa ehime kochi fukuoka saga nagasaki kumamoto oita miyazaki kagoshima okinawa'.split(' ');
+function nearPref(lon, lat) {
+  const d = state.nr; let best = 0, m = 1e9;
+  if (d) for (let i = 0; i < d.count; i++) {
+    const x = (d.lon[i] / 1e5 - lon) * Math.cos(lat * Math.PI / 180), y = d.lat[i] / 1e5 - lat, k = x * x + y * y;
+    if (k < m) { m = k; best = d.p[i]; }
+  }
+  return best || 13;
+}
+const docomoArea = (p) => p === 1 ? '01' : p <= 7 ? '02' : p <= 15 || p === 19 || p === 20 ? '03' : p <= 18 ? '05' : p <= 24 ? '04' : p <= 30 ? '06' : p <= 35 ? '07' : p <= 39 ? '08' : '09';
+function openLinks() {
+  const c = map ? map.getCenter() : { lng: 139.0634, lat: 36.3895 }, lat = c.lat.toFixed(5), lon = c.lng.toFixed(5);
+  const z = map ? Math.max(5, Math.min(17, Math.round(map.getZoom()) + 1)) : 12, p = nearPref(c.lng, c.lat), ro = ROMAJI[p - 1], at = 'この場所で開きます', box = $('linkList');
+  const nperf = (k) => 'https://www.nperf.com/ja/map/JP/-/' + k + '/signal?ll=' + lat + '&lg=' + lon + '&zoom=' + z;
+  const G = [
+    ['局の場所や番号', [
+      ['CellMapper(ドコモ 5G)', 10, 'NR'], ['CellMapper(au 5G)', 51, 'NR'], ['CellMapper(ソフトバンク 5G)', 20, 'NR'], ['CellMapper(楽天 5G)', 11, 'NR'],
+      ['CellMapper(ドコモ 4G)', 10, 'LTE'], ['CellMapper(au 4G)', 51, 'LTE'], ['CellMapper(ソフトバンク 4G)', 20, 'LTE'], ['CellMapper(楽天 4G)', 11, 'LTE'],
+      ['OpenCelliD', 'https://opencellid.org/#zoom=' + z + '&lat=' + lat + '&lon=' + lon, at + '。このサイトの点の元データです'],
+      ['総務省の無線局等情報検索', 'https://www.tele.soumu.go.jp/musen/SearchServlet?pageID=1', '市区町村ごとの免許を調べられます。細かい場所は公開されていません']
+    ].map((x) => x[2] === 'NR' || x[2] === 'LTE' ? [x[0], 'https://www.cellmapper.net/map?MCC=440&MNC=' + x[1] + '&type=' + x[2] + '&latitude=' + lat + '&longitude=' + lon + '&zoom=' + z, '局の推定位置と番号。初めて開くと利用規約が出て、場所は合わせ直しになることがあります'] : x)],
+    ['会社の公式エリアマップ', [
+      ['ドコモ', 'https://www.docomo.ne.jp/area/map/?rgcd=' + docomoArea(p) + '&cmcd=5G&scale=' + (z >= 14 ? 64000 : z >= 12 ? 128000 : 250000) + '&lat=' + lat + '&lot=' + lon, at],
+      ['au', 'https://www.au.com/mobile/area/map/?pref=' + ro, prefName(p) + 'を開きます'],
+      ['ソフトバンク', 'https://www.softbank.jp/mobile/network/area-map/', '場所は開いた先で選びます'],
+      ['楽天モバイル', 'https://network.mobile.rakuten.co.jp/area/map.html', '場所は開いた先で選びます']]],
+    ['実際に測った電波(nPerf)', [
+      ['ドコモ', nperf('187898.NTT-DoCoMo'), at], ['au', nperf('187901.au-by-KDDI'), at], ['ソフトバンク', nperf('27305.SoftBank'), at], ['楽天モバイル', nperf('178641.Rakuten-Mobile'), at]]],
+    ['鉄塔を目で確かめる', [
+      ['Googleストリートビュー', 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + lat + '%2C' + lon, at],
+      ['地理院地図', 'https://maps.gsi.go.jp/#' + z + '/' + lat + '/' + lon + '/', at + '。電波塔の記号や航空写真を見られます'],
+      ['OpenStreetMap', 'https://www.openstreetmap.org/#map=' + z + '/' + lat + '/' + lon, at]]]
+  ];
+  box.replaceChildren();
+  G.forEach((g) => {
+    const ul = el('ul', '', 'res');
+    g[1].forEach((x) => { const li = el('li'), a = el('a', '', 'ex'); a.href = x[1]; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.append(el('b', x[0]), el('span', x[2])); li.append(a); ul.append(li); });
+    box.append(el('h3', g[0]), ul);
+  });
+  if (!$('dLinks').open) $('dLinks').showModal();
+}
+$('bLinks').addEventListener('click', openLinks);
 function fillRow(tb, cells) {
   const tr = document.createElement('tr');
   cells.forEach((c, i) => { const e = document.createElement(i ? 'td' : 'th'); if (!i) e.scope = 'row'; e.textContent = c; tr.append(e); });
@@ -800,6 +972,11 @@ const data = Promise.all([getJSON('data/nr.json'), getJSON('data/stats.json')]).
   return r;
 });
 data.catch(() => { $('count').textContent = '読み込めませんでした。ページを開き直してください。'; });
+Promise.all([getJSON('data/muni.json'), data]).then((d) => {
+  state.muni = d[0].items; $('n8').textContent = fmt(state.muni.length) + '市区町村';
+  [10, 8, 9, 11, 12, 13, 14].forEach((p) => { const o = el('option', prefName(p)); o.value = p; $('mPref').append(o); });
+  drawMuni(); listMuni();
+}).catch(() => { $('n8').textContent = '読み込めません'; });
 state.mine = loadMine();
 drawMine();
 if (map) {
@@ -809,6 +986,7 @@ if (map) {
     apply();
     drawMine();
     drawHand();
+    drawMuni();
     data.then(() => {
       const d = state.nr, f = [];
       for (let i = 0; i < d.count; i++) f.push(point(d.lon[i] / 1e5, d.lat[i] / 1e5, nrProps(i)));
@@ -819,7 +997,7 @@ if (map) {
   map.on('moveend', refresh);
   map.on('click', click);
   map.on('mousemove', (e) => {
-    const l = ['mine', 'user', 'hand', 'handold', 'sa0', 'sa1', 'nr2', 'osm', 'lte'].filter((x) => map.getLayer(x));
+    const l = ['mine', 'user', 'hand', 'handold', 'muni', 'sa0', 'sa1', 'nr2', 'osm', 'lte'].filter((x) => map.getLayer(x));
     map.getCanvas().style.cursor = l.length && map.queryRenderedFeatures(e.point, { layers: l }).length ? 'pointer' : '';
   });
 } else {
