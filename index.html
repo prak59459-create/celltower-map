@@ -92,6 +92,9 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 .filebtn input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 #map{z-index:0}
 .rl{display:block;font-weight:600;margin:8px 0 4px}
+#bulk{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--fg);font:inherit;font-size:16px;padding:10px 12px;resize:vertical}
+#bulkFile{width:100%;font-size:15px;min-height:44px}
+#bulkMsg{font-weight:600}
 #rsrp{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--fg);font:inherit;font-size:16px;padding:0 12px}
 .spots{border:0}
 .spots summary{font-weight:400;color:var(--sub);font-size:14px}
@@ -135,7 +138,7 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 <label class="row"><input type="checkbox" data-l="nr2" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/></svg><b>5G(SAか不明)</b><small id="n2"></small></label>
 <label class="row"><input type="checkbox" data-l="lte" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="3" fill="currentColor"/></svg><b>4G(拡大すると表示)</b><small id="n3"></small></label>
 <label class="row"><input type="checkbox" data-l="osm"><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.5 15.5 15h-13z" fill="currentColor"/></svg><b>鉄塔・アンテナ(OSM)</b><small id="n4"></small></label>
-<label class="row"><input type="checkbox" data-l="hand" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5 16.5 9 9 16.5 1.5 9z" fill="currentColor"/></svg><b>公開ページで見つけた局(関東)</b><small id="n6"></small></label>
+<label class="row"><input type="checkbox" data-l="hand" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5 16.5 9 9 16.5 1.5 9z" fill="currentColor"/></svg><b>公開ページで見つけた局</b><small id="n6"></small></label>
 <label class="row"><input type="checkbox" data-l="handold"><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5 16.5 9 9 16.5 1.5 9z" fill="currentColor" fill-opacity=".4"/></svg><b>同じく、終了・予定の局</b><small id="n7"></small></label>
 <label class="row"><input type="checkbox" data-l="muni" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="5" width="16" height="8" rx="4" fill="#134e4a" stroke="currentColor"/></svg><b>市区町村ごとのn77の局数(関東)</b><small id="n8"></small></label>
 <label class="row" id="rMine" hidden><input type="checkbox" data-l="mine" checked><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.5" fill="#16a34a" stroke="currentColor" stroke-width="2"/></svg><b>自分で測ったセル(白い丸が推定した局)</b><small id="n5"></small></label>
@@ -162,11 +165,17 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 <form id="fFind"><input id="q" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="セル番号または局番号" placeholder="セル番号・局番号"><input id="qt" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="エリア番号(TAC)、なくてもよい" placeholder="エリア番号 TAC(任意)"><button type="submit">探す</button></form>
 <p class="hint">5Gのセル番号(NCI)、4Gのセル番号(ECI)、局番号(gNB、eNB)、エリア番号(TAC)を、10進でも16進でも入れられます。「局番号-セル」の形も使えます。端末の画面に「440 会社番号 TAC セル番号」と並んでいるときは、そのまま貼れます。入れた番号はどこにも送りません。</p>
 <div id="res" role="status"></div>
+<details class="spots" id="dBulk"><summary>画面の文字を貼って、まとめて記録する</summary>
+<form id="fBulk"><p class="hint">フィールドテストの画面からコピーした文字を貼ると、Cell IDとRSRPを読み取ります。緯度と経度があればその場所で、なければ現在地で記録します。何か所分でも一度に貼れます。電話番号などほかの文字は保存しません。</p>
+<textarea id="bulk" rows="5" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="画面からコピーした文字" placeholder="緯度: 35.00000&#10;経度: 139.00000&#10;Cell Id: 12345678901&#10;RSRP: -95 dBm"></textarea>
+<button type="submit" class="act" id="bBulk">読み取って記録</button>
+<label class="rl" for="bulkFile">ファイルから読む(テキスト、このサイトで保存したCSV)</label><input id="bulkFile" type="file" accept=".txt,.csv,text/plain,text/csv">
+<p id="bulkMsg" class="hint" role="status"></p></form></details>
 <div id="mineBox"></div>
 </div></dialog>
 
 <dialog id="dHand" aria-labelledby="tHand"><div class="dh"><h2 id="tHand">公開ページで見つけた局</h2><button type="button" data-close>閉じる</button></div><div class="db">
-<p>国や自治体の資料、通信会社の発表、記事などを1ページずつ読んで集めた、関東の<span id="hTotal"></span>件です。市区町村か施設名までしか分からない局は、地図には出さずここにだけ載せています。</p>
+<p>国や自治体の資料、通信会社の発表、記事などを1ページずつ読んで集めた、全国の<span id="hTotal"></span>件です。市区町村か施設名までしか分からない局は、地図には出さずここにだけ載せています。</p>
 <select id="hOnly" aria-label="絞り込み"><option value="">すべて</option><option value="sa">SA対応と書かれている局</option><option value="car">携帯会社の5G(共用を含む)</option><option value="area">地図に出していない局</option></select>
 <div id="handList"></div>
 </div></dialog>
@@ -197,7 +206,7 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 <p>5Gと4Gの点は、スマホの観測記録から計算された推定位置です。測量された鉄塔の場所ではなく、数百mから数kmずれることがあります。5Gは1点が1セルで、1つの基地局に複数のセルがあります。</p>
 <p>点がない場所は、電波がないのではなく、記録した人がいないだけのことが多いです。福岡、広島、愛知は多く、青森、高知、宮崎は5Gの記録が0件です。</p>
 <h3>公開ページで見つけた局(ひし形)</h3>
-<p>国、自治体、通信会社、記事などのページに書かれた場所を、1件ずつ読んで載せたものです。関東だけで、全部の局ではありません。遺跡調査の記録などから拾った局は、建てる前の記録しかないものが多く、そのことを1件ごとに書いています。塗りつぶしは番地か建物まで、白抜きは町名や駅の付近までしか分からない局です。白抜きの点は、局の実際の場所ではありません。</p>
+<p>国、自治体、通信会社、記事などのページに書かれた場所を、1件ずつ読んで載せたものです。関東を中心に全国から集めていますが、全部の局ではありません。都営地下鉄の駅の点は、地下駅すべてでドコモの5Gが使えるという発表をもとにした、駅の代表点です。遺跡調査の記録などから拾った局は、建てる前の記録しかないものが多く、そのことを1件ごとに書いています。塗りつぶしは番地か建物まで、白抜きは町名や駅の付近までしか分からない局です。白抜きの点は、局の実際の場所ではありません。</p>
 <p>SAは、ページにそう書かれているときだけ「対応」としています。セル番号はどのページにも書かれていないので、番号の検索には出ません。ローカル5Gは企業や自治体の専用網で、普通のスマホはつながりません。</p>
 <h3>SAの見分け方</h3>
 <ul>
@@ -220,6 +229,15 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 <li>「セル番号・局番号で探す」にCell IDを入れて探し、RSRPを入れて「現在地で記録」を押します。</li>
 <li>Cell IDが同じまま、数百mずつ離れた場所で3か所以上くり返します。5〜8か所あると良くなります。</li>
 </ol>
+<p><b>打ち込まずに測る方法:</b> ブラウザのページは、iPhoneがつながっているセルの番号や電波の強さを読めません(そのためのしくみが公開されていません)。代わりに、画面を文字にしてためておき、あとでまとめて読み込めます。計算で作った電波では、測る場所を3か所から20か所に増やすと、円の大きさがほぼ半分になりました。</p>
+<ol>
+<li>iPhoneの「ショートカット」アプリで、次の動作を順に並べます。スクリーンショットを撮る、画像からテキストを抽出、現在地を取得、「テキスト」、メモに追加。</li>
+<li>「テキスト」には、1行目に「===」、続けて「緯度:」「経度:」「日時:」と抽出した文字を入れます。緯度と経度は、現在地の変数を押して種類を選びます。</li>
+<li>設定の「アクセシビリティ」、「タッチ」、「背面タップ」、「ダブルタップ」で、このショートカットを選びます。</li>
+<li>フィールドテストを開き、場所を変えて立ち止まるたびに、背面を2回たたきます。</li>
+<li>メモの文字を全部コピーして、「セル番号・局番号で探す」の中の「画面の文字を貼って、まとめて記録する」に貼ります。</li>
+</ol>
+<p>このショートカットは、iPhoneの実機では試していません。動作の名前はiOSの版で少し違うことがあります。</p>
 <p>緑の円が局のありそうな範囲、白い丸がその中心です。電波の強さと距離の関係、アンテナの向きを仮定して計算した推定です。本物の局では確かめていません。計算で作った電波で試したところ、1.5km以内の8か所で測ると、外れは半分が約400m以内で、円の中に局があったのは8割台でした。建物や地形で、実際はもっと外れることがあります。</p>
 <p>アンテナは1方向に向いていることが多く、測った場所は局の片側に寄ります。円の中心の近くや反対側まで歩いて測るのがおすすめです。私有地や線路、交通量の多い場所には入らず、立ち止まって操作してください。</p>
 <h3>自分のファイルを重ねる</h3>
@@ -895,6 +913,94 @@ $('fFind').addEventListener('submit', (e) => { e.preventDefault(); $('q').blur()
 $('q').addEventListener('paste', (e) => {
   const t = e.clipboardData && e.clipboardData.getData('text');
   if (t && /[\r\n]/.test(t)) { e.preventDefault(); $('q').value = t.trim().replace(/[\r\n]+/g, ' '); }
+});
+
+/* ---------- several measurements at once, from pasted text or a file ---------- */
+// Reads text copied out of field-test screenshots. Only the cell number, RSRP, place and time are taken;
+// anything else in the text, such as a phone number, is dropped. An unclear block is reported, never guessed.
+function readBlock(text) {
+  let s = text.normalize('NFKC').replace(/[‐-―−]/g, '-');
+  const o = {}, n = (re) => { const m = s.match(re); return m ? Number(m[1]) : null; };
+  let lat = n(/(?:緯度|latitude|lat)\s*[:=]?\s*(-?\d{1,2}\.\d+)/i), lon = n(/(?:経度|longitude|long?|lng)\s*[:=]?\s*(-?\d{1,3}\.\d+)/i);
+  if (lat === null || lon === null) { const m = s.match(/(\d{2}\.\d{3,})\s*[,\s]\s*(1\d{2}\.\d{3,})/); if (m) { lat = Number(m[1]); lon = Number(m[2]); } }
+  if (lat !== null && lon !== null) { if (lat > 20 && lat < 46.5 && lon > 122 && lon < 154.5) { o.lat = lat; o.lon = lon; } else o.far = true; }
+  const t = s.match(/(20\d\d)\s*[\/.年-]\s*(\d{1,2})\s*[\/.月-]\s*(\d{1,2})([^\n]*)/);
+  if (t) {
+    o.d = t[1] + '年' + Number(t[2]) + '月' + Number(t[3]) + '日';
+    const h = t[4].match(/(午前|午後|am|pm)?\s*(\d{1,2})[:時]\s*(\d{2})(?:[:分]\d{0,2})?\s*(am|pm)?/i);
+    if (h) { const half = (h[1] || h[4] || '').toLowerCase(); o.h = (half ? Number(h[2]) % 12 + (/午後|pm/.test(half) ? 12 : 0) : Number(h[2])) + ':' + h[3]; }
+  }
+  s = s.replace(/\+\s*\d[\d\s()-]{7,}/g, ' ').replace(/20\d\d\s*[\/.年-]\s*\d{1,2}\s*[\/.月-]\s*\d{1,2}/g, ' ').replace(/-?\d+\.\d+/g, (x) => /\.\d$/.test(x) ? x : ' ');
+  const uniq = (a) => Array.from(new Set(a)), all = (re) => uniq(Array.from(s.matchAll(re), (m) => Number(m[1])));
+  let ids = all(/(?<![\d.+-])([1-9]\d{8,10})(?![\d.-])/g).filter((x) => x >= NRMIN && x < 68719476736);
+  if (!ids.length) ids = all(/(?:cell\s*id(?:entity)?|eci)\s*[:=]?\s*([1-9]\d{4,8})(?!\d)/gi).filter((x) => x < NRMIN);
+  if (ids.length === 1) o.n = ids[0]; else o.many = ids.length > 1;
+  let p = all(/rsrp\s*[:=]?\s*-\s?(\d{2,3})(?!\d)/gi);
+  if (p.length !== 1) p = p.length ? [] : all(/-\s?(\d{2,3})(?:\.\d)?\s*dbm/gi);
+  if (p.length === 1 && p[0] >= 30 && p[0] <= 156) o.r = -p[0];
+  return o;
+}
+function readBulk(text) {
+  const s = text.replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '');
+  if (/^\s*名称,緯度,経度/.test(s)) {
+    return s.trim().split('\n').slice(1).map((l) => {
+      const a = Array.from(l.matchAll(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g), (m) => m[1].replace(/^"|"$/g, '').replace(/""/g, '"')), q = readId(a[0] || '').list[0], o = { d: a[3], h: a[4] || undefined };
+      if (q) { o.n = q.v; o.cid = q.cid; o.v = a[0]; }
+      const lat = Number(a[1]), lon = Number(a[2]); if (a[1] && a[2] && lat > 20 && lat < 46.5 && lon > 122 && lon < 154.5) { o.lat = lat; o.lon = lon; }
+      const r = readPower(a[5] || ''); if (r !== null && !Number.isNaN(r)) o.r = r;
+      if (a[6] && Number(a[6]) >= 0) o.a = Number(a[6]);
+      return o;
+    });
+  }
+  // blocks: "===" lines if there are any, otherwise a new one at each 緯度, or at each field-test heading
+  let b = /^\s*={3,}/m.test(s) ? s.split(/^\s*={3,}.*$/m) : null;
+  if (!b) { const cut = [/(?=緯度)/, /(?=Network Capabilities)/i, /(?=\bTAC\b)/i].find((re) => s.split(re).length > 2); b = cut ? s.split(cut) : [s]; }
+  return b.filter((x) => /\d/.test(x)).map(readBlock).filter((o, i, l) => l.length === 1 || o.n || o.many || o.lat);
+}
+function addBulk(list, spot) {
+  const t = new Date(), res = { add: 0, same: 0, noId: 0, many: 0, noPlace: 0, noPower: 0, ok: true, last: null };
+  const p5 = (x) => Math.round(x * 1e5) / 1e5;
+  list.forEach((o) => {
+    if (!o.n) { if (o.many) res.many++; else res.noId++; return; }
+    const at = o.lat != null ? o : list.length === 1 ? spot : null;
+    if (!at) { res.noPlace++; return; }
+    const m = { v: o.v || String(o.n), n: o.n, cid: o.cid, lon: p5(at.lon), lat: p5(at.lat), d: o.d || (list.length === 1 ? t.getFullYear() + '年' + (t.getMonth() + 1) + '月' + t.getDate() + '日' : '日時の記載なし'), h: o.h };
+    if (o.r != null) m.r = o.r; else res.noPower++;
+    const a = o.lat != null ? o.a : at.a; if (a != null) m.a = Math.round(a);
+    if (state.mine.some((x) => x.n === m.n && (x.cid == null ? null : x.cid) === (m.cid == null ? null : m.cid) && x.lon === m.lon && x.lat === m.lat && x.d === m.d && (x.h || '') === (m.h || '') && (x.r == null ? null : x.r) === (m.r == null ? null : m.r))) { res.same++; return; }
+    state.mine.push(m); res.add++; res.last = m;
+  });
+  if (res.add) { res.ok = saveMine(); drawMine(); }
+  return res;
+}
+function bulkText(r) {
+  const a = [r.add ? r.add + '件を記録しました。' : '記録できるものがありませんでした。'];
+  if (r.same) a.push('同じ記録の' + r.same + '件は飛ばしました。');
+  if (r.noId) a.push('Cell IDを読めなかったものが' + r.noId + '件あります。');
+  if (r.many) a.push('Cell IDらしい数字が2つ以上あり、決められなかったものが' + r.many + '件あります。1画面ずつ「===」の行で区切ってください。');
+  if (r.noPlace) a.push('緯度と経度がないものが' + r.noPlace + '件あり、記録していません。');
+  if (r.noPower && r.add) a.push('RSRPを読めなかったものが' + r.noPower + '件あります。場所だけを使います。');
+  if (!r.ok) a.push('ただし、この端末に保存できませんでした。ページを閉じると消えます。');
+  return a.join('');
+}
+function runBulk(text) {
+  const out = $('bulkMsg'), list = readBulk(text), end = (r) => { out.textContent = bulkText(r); if (r.add) $('bulk').value = ''; $('bBulk').disabled = false; };
+  if (!list.length) { out.textContent = '文字が入っていないか、番号を読めませんでした。'; return; }
+  if (list.length === 1 && list[0].far) { out.textContent = '緯度と経度が日本の範囲にありません。'; return; }
+  if (list.length === 1 && list[0].n && list[0].lat == null) {
+    if (!confirm('緯度と経度がありません。いまいる場所で測ったものですか?')) { out.textContent = '記録していません。緯度と経度を足すか、測った場所で貼ってください。'; return; }
+    out.textContent = '緯度と経度がないので、現在地を調べています。そのまま数秒待ってください。'; $('bBulk').disabled = true;
+    here((c) => end(addBulk(list, { lon: c.longitude, lat: c.latitude, a: c.accuracy })), () => { $('bBulk').disabled = false; out.textContent = '現在地を取得できなかったので、記録していません。位置情報を許可してください。'; });
+    return;
+  }
+  end(addBulk(list, null));
+}
+$('fBulk').addEventListener('submit', (e) => { e.preventDefault(); $('bulk').blur(); runBulk($('bulk').value); });
+$('bulkFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (f.size > 5e6) { $('bulkMsg').textContent = 'ファイルが大きすぎます(5MBまで)。'; return; }
+  try { runBulk(await f.text()); } catch (x) { $('bulkMsg').textContent = 'ファイルを読めませんでした。'; }
 });
 
 /* ---------- stations read from public pages ---------- */
