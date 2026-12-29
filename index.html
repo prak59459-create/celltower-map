@@ -1007,7 +1007,7 @@ $('bulkFile').addEventListener('change', async (e) => {
 const HK = (h) => h.k === 4 ? '中継器(基地局の電波を広げる装置)' : h.k === 2 ? 'ローカル5G(企業や自治体の専用網)' : h.k === 1 ? '複数の会社の共用設備' : h.g === '5G' ? '携帯会社の5G' : h.g === '4G' ? '4Gの局' : '局・鉄塔(4Gか5Gかの記載なし)';
 const HS = ['稼働中(ページの時点)', '終了した実証・臨時', '予定(その後は未確認)', '今の状態は不明', '建てる前の調査の記録(その後は未確認)'];
 const HQ = ['番地まで', '建物・施設まで', '付近まで(町名や駅の代表点。数百mずれることがあります)', '市区町村まで(地図には出していません)', '施設の名前だけ(地図には出していません)'];
-const HU = { gov: '国', municipal: '自治体', press: '発表資料', carrier: '通信会社', sharing: '設備共用の会社', news: 'ニュース記事', blog: '個人の記録' };
+const HU = { gov: '国', municipal: '自治体', press: '発表資料', carrier: '通信会社', sharing: '設備共用の会社', news: 'ニュース記事', builder: '工事会社の実績', blog: '個人の記録' };
 const handOp = (h) => h.o < 4 ? CAR[h.o] : h.w || (h.k === 1 ? '会社名の記載なし(共用)' : '記載なし');
 const handCol = (h) => h.o < 4 ? COL[h.o] : h.k === 2 ? '#7c4a1e' : '#334155';
 const handDate = (s) => { const a = s.split('-').map(Number); return a[0] ? a[0] + '年' + (a[1] ? a[1] + '月' : '') + (a[2] ? a[2] + '日' : '') : '日付の記載なし'; };
