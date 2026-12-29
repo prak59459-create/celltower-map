@@ -11,9 +11,9 @@
 
 ## 公開ページで見つけた局
 
-国、自治体、通信会社、記事などのページを1件ずつ読んで集めた、全国の2408件です(`data/hand.json`)。1件ごとに出典、ページの日付、位置の確かさ、状態を付けています。
+国、自治体、通信会社、記事などのページを1件ずつ読んで集めた、全国の2547件です(`data/hand.json`)。1件ごとに出典、ページの日付、位置の確かさ、状態を付けています。
 
-- 塗りつぶしのひし形は番地か建物まで、白抜きは町名や駅の付近まで分かる局です。市区町村か施設名までしか分からない局は地図に出さず、一覧にだけ載せています(1429件が地図、979件は一覧だけ)。
+- 塗りつぶしのひし形は番地か建物まで、白抜きは町名や駅の付近まで分かる局です。市区町村か施設名までしか分からない局は地図に出さず、一覧にだけ載せています(2011件が地図、536件は一覧だけ)。
 - 建てる前の発掘調査の記録など、その後に建ったか確認できていない局は「建てる前の調査の記録」と表示しています。
 - 都営地下鉄の地下駅90件は、地下駅すべてでドコモの5Gが使えるというドコモの発表と、駅の一覧を合わせたものです。点は駅の代表点です。
 - 免許の発表や総務省の資料だけで、動いていると確認できない局は「今の状態は不明」としています。
@@ -45,7 +45,7 @@
 | --- | --- | --- |
 | `data/nr.json`、`data/lte/`、`data/enb/`、`data/tac.json` | Cell tower data from [OpenCellID](https://opencellid.org)(2026年10月3日から12月19日までの5つの版。再配布元は [yuiseki/opencellid](https://huggingface.co/datasets/yuiseki/opencellid)、[NorthveilSystems/treadstone-celldata](https://github.com/NorthveilSystems/treadstone-celldata)、[devvratkalia/opencellid-mcc-packs](https://github.com/devvratkalia/opencellid-mcc-packs))。版を合わせて日本の分だけを抜き出し、重複、3G、衛星通信を除き、4Gは基地局ごとにまとめ、5GはSAの推定を付けた。セル番号の並びと合わない会社名(4Gの19,398セル、5Gの38セル)は直した | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)(加工後も同じ) |
 | `data/osm.json` | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)(2026年12月21日版) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)(加工後も同じ) |
-| `data/hand.json` | 1件ごとに `u` に書いた公開ページ。要点を書き直したもの。位置は国土地理院の住所検索で求めたものが中心。住所の一部は[Geolonia 住所データ](https://github.com/geolonia/japanese-addresses)(CC BY 4.0)の町名の代表点を使用 | 事実の記録。元のページの権利は各サイトにあります |
+| `data/hand.json` | 1件ごとに `u` に書いた公開ページ。要点を書き直したもの。位置は国土地理院の住所検索で求めたものが中心。住所の一部は[Geolonia 住所データ](https://github.com/geolonia/japanese-addresses)(CC BY 4.0)の町名の代表点を使用。トンネルと名前の分かる施設の点は[OpenStreetMap](https://www.openstreetmap.org/copyright)(ODbL 1.0)と[Overture Maps Foundation](https://docs.overturemaps.org/attribution/)(ODbL 1.0、CDLA Permissive 2.0など)から求めた場所 | 事実の記録。元のページの権利は各サイトにあります |
 | `data/muni.json` | 総務省 電波利用ポータル 無線局等情報検索(Web-API)を集計。市区町村の位置は「国土数値情報(行政区域データ)」(国土交通省)を加工して作成 | 各サイトの利用規約 |
 | `data/stats.json` の `official` | 出典：総務省ホームページ「令和8年度 電波の利用状況調査」([概要PDF](https://www.soumu.go.jp/main_content/001098796.pdf))を加工して作成 | 公共データ利用規約(PDL1.0) |
 | 背景地図 | [地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)(淡色地図)を直接読み込み | 国土地理院の利用規約 |
