@@ -186,7 +186,7 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 </div></dialog>
 
 <dialog id="dMuni" aria-labelledby="tMuni"><div class="dh"><h2 id="tMuni">n77の局数(関東)</h2><button type="button" data-close>閉じる</button></div><div class="db">
-<p>総務省が公開している免許情報で、3.6〜4.1GHz帯(n77の範囲。n78を含む)の免許を市区町村ごとに数えたものです。2026年12月26日時点。公開されているのは市区町村までで、番地やセル番号は載っていません。</p>
+<p>総務省が公開している免許情報で、3.6〜4.1GHz帯(n77の範囲。n78を含む)の免許を市区町村ごとに数えたものです。2026年12月26日時点。公開されているのは市区町村までで、番地やセル番号は載っていません。群馬県だけは、28GHz帯(ミリ波、n257)の免許の数も2026年12月27日時点で数えて並べています。</p>
 <select id="mPref" aria-label="都道府県"></select>
 <div id="muniList"></div>
 <p class="hint">免許の数なので、実際の局の数とは少し違うことがあります。SAかどうかは分かりません。n41や700〜900MHz帯などは、まとめて受ける免許のため、この数に入りません。auは全体からほかの3社を引いた数です。さいたま市大宮区、港区、多摩市、横浜市戸塚区は、1社だけ数千局以上の免許があり、ほかの地域の分をまとめた登録とみて(推測)、その会社を除いた数に+を付けています。</p>
@@ -1078,9 +1078,13 @@ function pill(text) {
   g.font = F; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, 21);
   return g.getImageData(0, 0, w, h);
 }
+const mmwText = (r) => {
+  const m = (state.mmw || {})[r[0]];
+  return !m ? '' : fmt(m[0]) + '局' + (m.length > 1 ? '(' + [0, 1, 2, 3].map((c) => CAR[c] + ' ' + fmt(m[1 + c])).join('、') + ')' : '') + '。2026年12月27日の免許情報';
+};
 function muniItem(r) {
   const big = r[10] >= 0, by = r[6] < 0 ? '' : [0, 1, 2, 3].map((c) => big && c === r[10] ? CAR[c] + ' ' + fmt(r[6 + c]) + '(下の注意)' : CAR[c] + ' ' + fmt(r[6 + c])).join('、');
-  return item(prefName(r[1]) + ' ' + r[2] + 'のn77', '#134e4a', [['免許の数', fmt(r[5]) + '局'], ['会社別', by],
+  return item(prefName(r[1]) + ' ' + r[2] + 'のn77', '#134e4a', [['免許の数', fmt(r[5]) + '局'], ['会社別', by], ['28GHz帯', mmwText(r)],
     ['注意', big ? CAR[r[10]] + 'の分は、ほかの地域の局をまとめて登録した免許を含むとみられます(推測)。残りの3社は合わせて' + fmt(muniSum(r)) + '局です。' : ''],
     ['位置', '市区町村の中ほどに置いた目印です。局の場所ではありません。'], ['時点', '2026年12月26日の免許情報']]);
 }
@@ -1098,13 +1102,14 @@ function listMuni() {
   if (!state.muni) return;
   const rows = state.muni.filter((r) => r[1] === p), sum = rows.reduce((a, r) => a + muniSum(r), 0), odd = rows.filter((r) => r[10] >= 0);
   box.append(el('p', prefName(p) + 'の合計 ' + (odd.length ? '約' : '') + fmt(sum) + '局' + (odd.length ? '(' + odd.map((r) => r[2] + 'の' + CAR[r[10]]).join('、') + 'を除く)' : '')));
-  const split = rows.some((r) => r[6] >= 0 && r[10] < 0) && rows.every((r) => r[6] >= 0), wrap = el('div', '', 'tw'), t = el('table'), h = el('tr'), b = el('tbody'), hd = el('thead');
-  ['市区町村', '合計'].concat(split ? ['ドコモ', 'au', 'SB', '楽天'] : []).forEach((x) => h.append(el('th', x)));
+  const split = rows.some((r) => r[6] >= 0 && r[10] < 0) && rows.every((r) => r[6] >= 0), mm = rows.some((r) => (state.mmw || {})[r[0]]), wrap = el('div', '', 'tw'), t = el('table'), h = el('tr'), b = el('tbody'), hd = el('thead');
+  ['市区町村', mm ? 'n77' : '合計'].concat(mm ? ['28GHz'] : [], split ? ['ドコモ', 'au', 'SB', '楽天'] : []).forEach((x) => h.append(el('th', x)));
   hd.append(h); t.append(hd, b); wrap.append(t);
   rows.slice().sort((a, z) => muniSum(z) - muniSum(a)).forEach((r) => {
     const tr = el('tr'), n = el('td'), go = el('button', r[2], 'lk'); go.type = 'button';
     go.addEventListener('click', () => show(r[3], r[4], 'muni', { i: state.muni.indexOf(r), c: 9 }, 11));
     n.append(go); tr.append(n, el('td', muniText(r)));
+    if (mm) tr.append(el('td', (state.mmw[r[0]] || [])[0] === undefined ? '' : fmt(state.mmw[r[0]][0])));
     if (split) [6, 7, 8, 9].forEach((k) => tr.append(el('td', fmt(r[k]))));
     b.append(tr);
   });
@@ -1181,7 +1186,7 @@ const data = Promise.all([getJSON('data/nr.json'), getJSON('data/stats.json')]).
 });
 data.catch(() => { $('count').textContent = '読み込めませんでした。ページを開き直してください。'; });
 Promise.all([getJSON('data/muni.json'), data]).then((d) => {
-  state.muni = d[0].items; $('n8').textContent = fmt(state.muni.length) + '市区町村';
+  state.muni = d[0].items; state.mmw = d[0].mmw || {}; $('n8').textContent = fmt(state.muni.length) + '市区町村';
   [10, 8, 9, 11, 12, 13, 14].forEach((p) => { const o = el('option', prefName(p)); o.value = p; $('mPref').append(o); });
   drawMuni(); listMuni();
 }).catch(() => { $('n8').textContent = '読み込めません'; });
