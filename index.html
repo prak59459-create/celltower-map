@@ -199,6 +199,11 @@ thead th{color:var(--sub);font-weight:500;font-size:12px}
 <h3>周波数ごとのSA対応局数</h3>
 <div class="tw"><table id="tb2"><thead><tr><th>事業者・周波数</th><th>5G全体</th><th>うちSA対応</th><th>割合</th></tr></thead><tbody></tbody></table></div>
 <p style="margin-top:10px">出典：総務省ホームページ「令和8年度 電波の利用状況調査」(<a href="https://www.soumu.go.jp/main_content/001098796.pdf" target="_blank" rel="noopener">概要PDF</a>)を加工して作成。屋内の小型局とフェムトセルは含まれません。</p>
+<h3>基地局を5G SAにする補助が決まった市町村</h3>
+<p>自動運転の遠隔監視などのために、国の補助で携帯電話の基地局を5G SAにする地域の数です。1つの市町村に複数の地域があります。決まっているのは補助までで、工事が終わったか、市町村のどこかは書かれていません。補助を使わない5G SAの局は入っていないので、ここにない市町村にもSAの局はありえます。</p>
+<select id="sgP" aria-label="補助が決まった都道府県"></select>
+<div class="tw"><table id="tb3"><thead><tr><th>市町村</th><th>ドコモ</th><th>au</th><th>SB</th></tr></thead><tbody></tbody></table></div>
+<p style="margin-top:10px">出典：情報通信ネットワーク産業協会(CIAJ)の交付決定(<a href="https://www.ciaj.or.jp/ciaj-wp/wp-content/uploads/2025/11/kouhukettei_R5-1_bsug_2505.pdf" target="_blank" rel="noopener">第1回、2025年5月</a>、<a href="https://www.ciaj.or.jp/ciaj-wp/wp-content/uploads/2026/02/kouhukettei_R5-2_bsug_2601.pdf" target="_blank" rel="noopener">第2回、2026年1月末</a>)を市町村と会社ごとに数えたもの。</p>
 </div></dialog>
 
 <dialog id="dAbout" aria-labelledby="tAbout"><div class="dh"><h2 id="tAbout">データについて</h2><button type="button" data-close>閉じる</button></div><div class="db">
@@ -534,7 +539,29 @@ $('head').addEventListener('click', () => {
 });
 $('layers').addEventListener('change', apply);
 $('cars').addEventListener('change', apply);
-$('bOff').addEventListener('click', () => $('dOff').showModal());
+let saGrant = null;
+function drawGrant() {
+  const rows = saGrant[$('sgP').value] || [];
+  $('tb3').tBodies[0].replaceChildren(...rows.map((r) => {
+    const tr = document.createElement('tr');
+    r.forEach((v) => { const td = document.createElement('td'); td.textContent = v === 0 ? '' : String(v); tr.append(td); });
+    return tr;
+  }));
+}
+async function loadGrant() {
+  if (saGrant) return;
+  try {
+    const d = await getJSON('data/sagrant.json');
+    saGrant = d;
+    $('sgP').replaceChildren(...Object.keys(d).map((p) => {
+      const n = d[p].reduce((a, r) => a + r[1] + r[2] + r[3], 0);
+      return new Option(`${p}(${n}地域)`, p);
+    }));
+    drawGrant();
+  } catch { $('sgP').replaceChildren(new Option('一覧を読み込めませんでした', '')); }
+}
+$('sgP').addEventListener('change', drawGrant);
+$('bOff').addEventListener('click', () => { $('dOff').showModal(); loadGrant(); });
 $('bAbout').addEventListener('click', () => $('dAbout').showModal());
 $('bFind').addEventListener('click', () => { $('dFind').showModal(); $('q').focus(); });
 document.querySelectorAll('dialog').forEach((d) => {
